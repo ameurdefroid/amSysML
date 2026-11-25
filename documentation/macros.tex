@@ -313,11 +313,12 @@ Dimensions. \lstinline[style=stmStyleInLine]{#1 : #2}.
 % Renvoi vers les exemples de la section 3 : "Exemples : §3.2 (p. 9), ..."
 % Chaque argument est un label ex:<nom> place dans stm.tex.
 % ------------------------------------------------------------
+\providecommand{\exLabel}{Exemples}% redefinir dans la doc anglaise
 \ExplSyntaxOn
 \NewDocumentCommand{\voirEx}{ m }
  {
   \par\smallskip\noindent
-  {\small\emph{Exemples~:}~
+  {\small\emph{\exLabel~:}~
    \seq_set_from_clist:Nn \l_tmpa_seq { #1 }
    \seq_set_map:NNn \l_tmpb_seq \l_tmpa_seq
      { \S\ref{ex:##1}~(p.~\pageref{ex:##1}) }

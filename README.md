@@ -65,7 +65,7 @@ Copier `amSysML.sty` et `amSysML_STM.sty` dans votre arborescence texmf (par exe
 ## Documentation
 
 ### English
-Each module has its own documentation — for the `stm` module, see [stm.pdf](./documentation/stm.pdf): full command reference, `/stm` key dictionary, methodology, and a gallery of compilable examples.
+Each module has its own documentation — for the `stm` module, see [stm_english.pdf](./documentation/stm_english.pdf): full command reference, `/stm` key dictionary, methodology, and a gallery of compilable examples.
 
 ### Français
 Chaque module dispose de sa propre documentation — pour le module `stm`, voir [stm.pdf](./documentation/stm.pdf) : référence complète des commandes, dictionnaire des clés `/stm`, méthodologie et galerie d'exemples compilables.
