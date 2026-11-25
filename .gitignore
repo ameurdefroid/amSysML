@@ -20,7 +20,6 @@
 *.ilg
 *.ind
 *.listing
-*.ist
 *.fdb_latexmk
 *.synctex*
 *.out.ps
@@ -35,6 +34,7 @@
 readme-preview.html
 documentation/figures-src/*.pdf
 tests/*.out
+tests/*.pdf
 documentation/pass*.out
 documentation/docp*.png
 documentation/pg*.png

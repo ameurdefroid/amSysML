@@ -3,6 +3,7 @@
 \input{macros.tex}
 
 \author{Anthony Meurdefroid}
+\date{version 0.1.0}
 \title{Package \texttt{amSysML} --- module \texttt{stm}\\
        \large Diagrammes d'états-transitions (stm) SysML en Ti\emph{k}Z}
 
@@ -113,9 +114,9 @@ cadre du diagramme SysML avec son cartouche en haut à gauche.
 \end{amSTM}
 \end{commande}
 
-Le cartouche affiche alors uniquement \commandBox{<titre>}. Pour
-obtenir l'en-tête SysML normalisé \commandBox{stm [modele] nom},
-ajouter le second argument optionnel :
+Le cartouche affiche alors uniquement \commandBox{<titre>}. L'en-tête
+SysML normalisé \commandBox{stm [modele] nom} s'obtient avec un second
+argument optionnel :
 
 \begin{commande}{environnement amSTM}
 \begin{amSTM}[<element de modele>][<nom du diagramme>]

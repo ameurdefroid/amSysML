@@ -4,6 +4,7 @@
 \renewcommand{\exLabel}{Examples}
 
 \author{Anthony Meurdefroid}
+\date{version 0.1.0}
 \title{Package \texttt{amSysML} --- module \texttt{stm}\\
        \large SysML state machine diagrams (stm) in Ti\emph{k}Z}
 
@@ -57,9 +58,11 @@ by the entry point.
 
 The simplest way is to copy both files into your personal
 \texttt{texmf} tree, for example under
-\commandBox{<texmf>/tex/latex/amPackage/} (MiK\TeX{}:
-\texttt{texmf} = \texttt{\%APPDATA\%\textbackslash MiKTeX\textbackslash texmf}
-in general), then refresh the file name database
+\commandBox{<texmf>/tex/latex/amPackage/} (with MiK\TeX{},
+\texttt{texmf} is usually
+\texttt{\%APPDATA\%\textbackslash MiKTeX\textbackslash}%
+\texttt{texmf}),
+then refresh the file name database
 (\commandBox{texhash} or through the MiK\TeX{} console). Otherwise,
 simply put them next to your \texttt{.tex} document.
 
@@ -68,12 +71,11 @@ Loading the package:
 \usepackage{amSysML}
 \end{codeSTM}
 
-Dependencies loaded automatically: \commandBox{tikz} (libraries
-\commandBox{positioning}, \commandBox{calc},
-\commandBox{arrows.meta}, \commandBox{shapes.multipart},
-\commandBox{shapes.geometric}, \commandBox{fit},
-\commandBox{backgrounds}), \commandBox{xparse},
-\commandBox{etoolbox} and \commandBox{siunitx}.
+{\sloppy Dependencies loaded automatically: \commandBox{tikz} (libraries
+\commandBox{positioning}, \commandBox{calc}, \commandBox{arrows.meta},
+\commandBox{shapes.multipart}, \commandBox{shapes.geometric},
+\commandBox{fit}, \commandBox{backgrounds}), plus
+\commandBox{xparse}, \commandBox{etoolbox} and \commandBox{siunitx}.\par}
 
 \subsection{Methodology}
 
@@ -83,9 +85,9 @@ works well:
   \item sketch the diagram by hand first, with the states positioned
         on a grid;
   \item declare the states and pseudo-states first, top to bottom,
-        with free placement: relative (\commandBox{below=2cm of A},
-        \commandBox{right=3cm of B.east}) or absolute
-        (\commandBox{at={(x,y)}});
+        with free placement --- relative
+        (\commandBox{below=2cm of A}, \commandBox{right=3cm of B.east})
+        or absolute (\commandBox{at={(x,y)}});
   \item add the transitions afterwards: each \commandBox{style} has
         its own tuning keys (\S\ref{ssec:transitions});
   \item for composite states, declare the sub-states
