@@ -1,0 +1,55 @@
+% Exemple : STM alimentation en bois d'une chaudiere
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amSTM}[STM alim bois]
+  \stmset{state/width=5cm}
+
+  \source[at={(0,0)}]{source}
+  \etat[below=1cm of source.south]{att}{Attente demande départ}[
+    entry={C=0}
+  ]
+  \etat[below=2cm of att.south]{ext}{Extraction du bois}[
+    entry={C=1},
+    do={MEP=1},
+    exit={MEP=0}
+  ]
+  \etat[below left=2cm and 2 cm of ext.south]{imp}{Quantité de bois trop importante}[populate=1]
+
+  \etat[below right=2cm and 2 cm of ext.south]{rot}{Rotation moteur extraction en sens inverse}[
+    entry={C=0},
+    do={MEN=1},
+    exit={MEN=0},
+  ]
+
+  \transition[]{source}{att.north}
+
+  \transition[
+    style=straight,
+    mirror=true
+  ]{$(ext.north west)!0.7!(ext.north east)$}{$(att.south west)!0.7!(att.south east)$}
+  [event={fin alim},
+    guard={alim=0},
+    action={C=0}]
+
+  \transition[
+    event={after(\SI{5}{\second})},
+    style=orthogonal,
+    detour=1cm
+  ]{rot.east}{ext.east}
+
+  \transition[
+    style=angle,anglekind=vh
+  ]{$(ext.south west)!0.7!(ext.south east)$}{rot.west}[event={when(effort==1)}]
+
+  \transition[style=angle, anglekind=vh, mirror=true]{$(ext.south west)!0.3!(ext.south east)$}{imp.east}[event={when(couv==0)}]
+
+  \transition[
+    event={when(couv==1)},
+    style=orthogonal,
+    detour=-1cm,
+    mirror=true
+  ]{imp.west}{ext.west}
+
+\end{amSTM}
+\end{document}

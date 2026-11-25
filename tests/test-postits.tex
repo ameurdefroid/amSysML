@@ -1,0 +1,34 @@
+% Test : post-its (\postit + style de transition postit)
+%  - coin replie, width optionnelle
+%  - connecteur pointille vers un noeud ou un noeud de transition trans-*
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\begin{amSTM}[Post-its]
+  \stmset{state/width=3cm}
+
+  \source[at={(0,0)}]{src}
+  \etat[below=1.5cm of src]{e1}{État 1}[do=travail()]
+  \etat[right=3cm of e1]{e2}{État 2}[]
+  \puits[right=2cm of e2]{fin}
+
+  \transition{src.south}{e1.north}[]
+  \transition{e1.east}{e2.west}[event=go]
+  \transition{e2.east}{fin.west}[]
+
+  % Post-it libre (sans width)
+  \postit[above left=0.5cm and 0cm of src, anchor=south]{p1}{état de départ}
+
+  % Post-it avec width, relie a un noeud de transition nomme
+  \postit[above=1cm of trans-e1-e2, width=3.5cm, anchor=south]{p2}{%
+    commentaire sur la transition\\ sur deux lignes}
+
+  % Connecteurs pointilles
+  \transition[style=postit]{p1.south}{src}[]
+  \transition[style=postit]{p2.south}{trans-e1-e2}[]
+
+\end{amSTM}
+
+\end{document}

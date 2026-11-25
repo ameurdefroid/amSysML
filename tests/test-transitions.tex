@@ -1,0 +1,84 @@
+% Test : transitions (\transition) -- tous les styles
+%  straight | curve | orthogonal | angle | loop | postit
+%  + mirror, labelseg, labelpos, detour, orthstart, anglekind,
+%    loopdir, loopsize, font
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\begin{amSTM}[Styles de transitions]
+  \stmset{state/width=2.8cm}
+
+  \etat[at={(0,0)}]{A}{A}[]
+  \etat[right=4cm of A]{B}{B}[]
+  \etat[below=3cm of A]{C}{C}[]
+  \etat[below=3cm of B]{D}{D}[]
+  \etat[right=3cm of D]{E}{E}[]
+
+  % straight + label complet event [guard] / action
+  \transition[style=straight]{A}{B}[event=evt, guard={$x>0$}, action=act()]
+
+  % curve
+  \transition[style=curve]{A}{C}[event=courbe]
+
+  % orthogonal h (defaut) puis v
+  \transition[style=orthogonal]{B}{D}[event=ortho h]
+  \transition[style=orthogonal, orthstart=v]{C}{D}[event=ortho v, mirror=true]
+
+  % orthogonal + detour (retour par un cote)
+  \transition[style=orthogonal, detour=-1.5cm, mirror=true]{D}{A}[event=detour]
+
+  % angle hv et vh
+  \transition[style=angle, anglekind=hv]{D}{E}[event=angle hv]
+  \transition[style=angle, anglekind=vh, mirror=true]{C}{E}[event=angle vh]
+
+  % loop dans les 4 directions
+  \transition[style=loop, loopdir=above]{A}{A}[event=loop up]
+  \transition[style=loop, loopdir=right]{B}{B}[event=loop right]
+  \transition[style=loop, loopdir=below]{E}{E}[event=loop below]
+
+\end{amSTM}
+
+\bigskip
+
+\begin{amSTM}[labelseg / labelpos]
+  \stmset{state/width=2.8cm}
+
+  \etat[at={(0,0)}]{A}{A}[]
+  \etat[below=4cm of A]{B}{B}[]
+
+  % labelseg=1 : label sur le segment de sortie
+  \transition[style=orthogonal, orthstart=v, detour=-2cm, labelseg=1, mirror=true]
+    {B.west}{A.west}[event=seg1]
+
+  % labelseg=2 (defaut) : segment median
+  \transition[style=orthogonal, orthstart=v, detour=-3.5cm, labelseg=2]
+    {B.240}{A.240}[event=seg2]
+
+  % labelseg=3 : segment d'arrivee, labelpos=0.9
+  \transition[style=orthogonal, orthstart=v, detour=-5cm, labelseg=3, labelpos=0.9]
+    {B.300}{A.300}[event=seg3]
+
+\end{amSTM}
+
+\bigskip
+
+\begin{amSTM}[font et coordonnees calc]
+  \stmset{state/width=2.8cm}
+
+  \etat[at={(0,0)}]{A}{A}[]
+  \etat[right=5cm of A]{B}{B}[]
+
+  % transition/font + entree/sortie sur points calcules
+  \transition[style=straight, font=\tiny]
+    {$(A.north east)!0.3!(A.south east)$}
+    {$(B.north west)!0.3!(B.south west)$}[event=haut]
+
+  \transition[style=straight, mirror=true]
+    {$(B.north west)!0.7!(B.south west)$}
+    {$(A.north east)!0.7!(A.south east)$}[event=bas]
+
+\end{amSTM}
+
+\end{document}

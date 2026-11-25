@@ -1,0 +1,90 @@
+% Exemple : pseudo-etats avances -- transcription de co_stmPourAllerPlusLoin.png
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amSTM}[Machine à État][Pseudo-états]
+  % entrypoint, exitpoint, terminate, choice, deephistory, shallowhistory,
+  % fork, join, etat orthogonal
+  \stmset{state/width=2cm, font=\scriptsize}
+
+  % --- Pseudo-etat d'entree ---
+  \entrypoint[at={(0,0)}]{ep}
+
+  % --- Etats simples + choice ---
+  \etat[below=1.cm of ep]{e1}{état 1}[]
+  \choice[below=1cm of e1, orientation=horizontal]{ch1}
+  \etat[below=1cm of ch1]{e2}{état 2}[]
+  \choice[below=1cm of e2, orientation=horizontal]{ch2}
+
+  % --- Terminate ---
+  \terminate[left=1cm of ch1]{term}
+
+  % --- Composites avec historique ---
+  \deephistory[right=2cm of ch1]{dh}
+  \coordinate (compDH-pad1) at ($(dh.east)+(0.75cm,0)$);
+  \coordinate (compDH-pad2) at ($(dh.west)-(0.75cm,0)$);
+  \composite{compDH}{état composite 2}{(dh)(compDH-pad1)(compDH-pad2)}
+
+  \shallowhistory[right=2cm of ch2]{sh}
+  \coordinate (compSH-pad1) at ($(sh.east)+(0.75cm,0)$);
+  \coordinate (compSH-pad2) at ($(sh.west)-(0.75cm,0)$);
+  \composite{compSH}{état composite 3}{(sh)(compSH-pad1)(compSH-pad2)}
+
+  % Fork
+  \fork[below right=3cm and 0.5cm of ch2, anchor=center, orientation=vertical]{fk}
+
+  % --- Etat orthogonal ---
+  \etat[above right =0.25cm and 2.5cm of fk.west, anchor=south, width=2cm]{e5}{état 5}[]
+  \etat[below right =0.25cm and 2.5cm of fk.west, anchor=north, width=2cm]{e4}{état 4}[]
+  \coordinate (fk-pad1) at ($(e5.east)+(0.5,0)$);
+  \coordinate (fk-pad2) at ($(e4.east)+(0.5,0)$);
+  \coordinate (fk-pad11) at ($(e5.west)-(0.5,0)$);
+  \coordinate (fk-pad22) at ($(e4.west)-(0.5,0)$);
+
+  \etatOrtho[barre=horizontal]{ortho}{état composite orthogonal 1}{(e5)(fk-pad1)(fk-pad11)}{(e4)(fk-pad2)(fk-pad22)}
+
+  % Join
+  \join[right=2.5cm of $(e5.south)!0.5!(e4.north)$, orientation=vertical]{jn}
+
+  % --- Pseudo-etat de sortie ---
+  \exitpoint[right=0.5cm of jn]{xp}
+
+  % --- Transitions ---
+  \transition[style=straight]{ep}{e1.north}[]
+  \transition[style=straight]{e1.south}{ch1.north}[]
+  \transition[style=straight]{ch1.west}{term}[]
+  \transition[style=straight]{ch1.south}{e2.north}[]
+  \transition[style=straight]{ch1.east}{dh}[]
+  \transition[style=straight]{ch2.east}{ch2.east -|compSH.west}[]
+  \transition[style=straight]{e2.south}{ch2.north}[]
+  \transition[style=angle, anglekind=vh]{ch2.south}{fk.west}[]
+  \transition[style=straight]{e5.west -| fk.north east}{e5.west}[]
+  \transition[style=straight]{e4.west -| fk.north east}{e4.west}[]
+  \transition[style=straight]{e5.east}{e5.east -| jn.west}[]
+  \transition[style=straight]{e4.east}{e4.east -| jn.west}[]
+  \transition[style=straight]{jn.east}{xp}[]
+
+  % --- Post-its ---
+  \postit[right=0.5cm of ep, width=3cm]{pEntry}{point d'entrée du diagramme (entry point)}
+  \postit[left=0.8cm of term, anchor=east, width=2.5cm]{pTerminate}{arrêt du diagramme (terminate)}
+  \postit[left=0.8cm of ch2, anchor=east, width=2.5cm]{pChoice}{Sélection de séquences exclusives (choice)}
+  \postit[right=1.5cm of dh, anchor=west, width=3.5cm]{pDH}{Souvenir du dernier sous-état avec propagation dans les niveaux hiérarchiques inférieurs (deep history)}
+  \postit[right=1.5cm of sh, anchor=west, width=3.5cm]{pSH}{Souvenir du dernier sous-état sans propagation dans les niveaux hiérarchiques inférieurs (shallow history)}
+  \postit[right=0.5cm of xp, anchor=west, width=2.5cm]{pExit}{point de sortie du diagramme (exit point)}
+  \postit[left=1.5cm of fk.south west, anchor=east, width=3cm]{pFork}{Divergence de séquences parallèles (fork)}
+  \postit[below=0.5cm of ortho, anchor=north, width=4cm]{pOrtho}{Les états 4 et 5 sont disjoints mais traduisent un unique état du système}
+  \postit[below right=0.5cm and 1cm of jn, anchor=north west, width=2.5cm]{pJoin}{Convergence des séquences (join)}
+
+  % --- Connecteurs post-its ---
+  \transition[style=postit]{pEntry.west}{ep}[]
+  \transition[style=postit]{pTerminate.east}{term}[]
+  \transition[style=postit]{pChoice.east}{ch2}[]
+  \transition[style=postit]{pDH.west}{dh}[]
+  \transition[style=postit]{pSH.west}{sh}[]
+  \transition[style=postit]{pExit.west}{xp}[]
+  \transition[style=postit]{pFork.east}{fk.south west}[]
+  \transition[style=postit]{pOrtho.north}{ortho}[]
+  \transition[style=postit]{pJoin.west}{jn.south east}[]
+
+\end{amSTM}
+\end{document}

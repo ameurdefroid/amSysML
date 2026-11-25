@@ -1,0 +1,59 @@
+% Exemple : hierarchisation "radio" -- transcription de co_hierarchisation.png
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amSTM}[radio]
+  % Methode : noeuds de transition auto-generes (trans-XX-YY) dans le fit
+  \stmset{state/width=3cm, font=\scriptsize}
+
+  % --- Sous-etats de "alimente" ---
+  \etat[at={(0,0)}]{roff}{Radio off}[]
+  \etat[right=2.8cm of roff, width=3cm]{ron}{Radio ON}[do={émettre\_son()}]
+  \source[above=0.5cm of roff]{si}
+
+  % ": radio AUTO" : etat avec symbole composite et populate=2
+  \coordinate (autoc) at ($(roff.south)!0.5!(ron.south)$);
+  \etat[symbole=true, below=2.5cm of autoc]{auto}{radio AUTO}[populate=2]
+
+  % Points d'ancrage pour transitions decalees
+  \coordinate (roffOutUp) at ($(roff.east)+(0,0.3cm)$);
+  \coordinate (ronInUp) at ($(ron.west)+(0,0.3cm)$);
+  \coordinate (ronOutDown) at ($(ron.west)+(0,-0.3cm)$);
+  \coordinate (roffInDown) at ($(roff.east)+(0,-0.3cm)$);
+  \coordinate (roffOutLeft) at ($(roff.south)+(-0.3cm,0)$);
+  \coordinate (autoInUp) at ($(auto.west)-(0,0.3cm)$);
+  \coordinate (autoOutUp) at ($(auto.west)+(0,0.3cm)$);
+  \coordinate (roffInRight) at ($(roff.south)-(-0.3cm,0)$);
+  \coordinate (autoOutRight) at ($(auto.east)+(0,0.3cm)$);
+  \coordinate (ronInLeft) at ($(ron.south)-(0.3cm,0)$);
+  \coordinate (ronOutRight) at ($(ron.south)+(0.3cm,0)$);
+  \coordinate (autoInDown) at ($(auto.east)+(0,-0.3cm)$);
+
+  % Transitions internes a "alimente" (creent des noeuds nommes trans-XX-YY)
+  \transition[style=straight]{si.south}{roff.north}[]
+  \transition[style=straight]{roffOutUp}{ronInUp}[event=power\_ON]
+  \transition[style=straight,mirror=true]{ronOutDown}{roffInDown}[event=power\_OFF]
+
+  % roff <-> auto
+  \transition[style=angle, anglekind=vh, mirror=true]{roffOutLeft}{autoInUp}[event=power\_AUTO]
+  \transition[style=angle, anglekind=hv, mirror=true]{autoOutUp}{roffInRight}[event=power\_OFF]
+
+  % auto <-> ron
+  \transition[style=angle, anglekind=hv]{autoOutRight}{ronInLeft}[event=power\_ON]
+  \transition[style=angle, anglekind=vh]{ronOutRight}{autoInDown}[event=power\_AUTO]
+
+  % --- Composite englobant "alimente" avec etats ET noeuds de transition ---
+  % Noms auto-generes : trans-<source>-<destination>
+  \composite{alim}{alimenté}{(si)(roff)(ron)(auto)(trans-si-roff)(trans-roffOutUp-ronInUp)(trans-ronOutDown-roffInDown)(trans-roffOutLeft-autoInUp)(trans-autoOutUp-roffInRight)(trans-autoOutRight-ronInLeft)(trans-ronOutRight-autoInDown)}
+
+  % --- Etat de plus haut niveau "non alimente" + source initiale ---
+  \etat[above=1cm of alim, anchor=south]{na}{non alimenté}[]
+  \source[left=1cm of na]{sinit}
+
+  % --- Transitions niveau haut ---
+  \transition[style=straight]{sinit.east}{na.west}[]
+  \transition[style=straight, mirror=true]{$(na.south)+(-0.4cm,0)$}{$(alim.north)+(-0.4cm,0)$}[event=brancher()]
+  \transition[style=straight,mirror=true]{$(alim.north)+(0.4cm,0)$}{$(na.south)+(0.4cm,0)$}[event=débrancher()]
+
+\end{amSTM}
+\end{document}

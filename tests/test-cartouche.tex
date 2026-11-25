@@ -1,0 +1,32 @@
+% Test : cartouche du diagramme
+%  - 1 argument  : titre libre
+%  - 2 arguments : en-tete SysML  stm [<modele>] <nom>
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\begin{amSTM}[Titre libre]
+  \source[at={(0,0)}]{s1}
+  \etat[right=1.5cm of s1]{e1}{État 1}[]
+  \transition{s1}{e1}[]
+\end{amSTM}
+
+\bigskip
+
+\begin{amSTM}[Bloc Distributeur][cycle nominal]
+  \source[at={(0,0)}]{s2}
+  \etat[right=1.5cm of s2]{e2}{État 2}[]
+  \transition{s2}{e2}[]
+\end{amSTM}
+
+\bigskip
+
+% Titre vide + nom seul : acceptable (stm [] nom)
+\begin{amSTM}[][nom seul]
+  \source[at={(0,0)}]{s3}
+  \etat[right=1.5cm of s3]{e3}{État 3}[]
+  \transition{s3}{e3}[]
+\end{amSTM}
+
+\end{document}

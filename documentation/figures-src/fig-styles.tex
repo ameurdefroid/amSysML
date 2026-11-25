@@ -1,0 +1,60 @@
+% Figure documentation : les 6 styles de transition
+% Compile -> figures/fig-styles.pdf
+\documentclass{article}
+\usepackage[margin=1cm]{geometry}
+\usepackage{amSysML}
+\pagestyle{empty}
+\begin{document}
+\centering
+\begin{tabular}{@{}c@{\hspace{0.6cm}}c@{\hspace{0.6cm}}c@{}}
+  \begin{tikzpicture}
+    \stmset{state/width=1.6cm, font=\scriptsize}
+    \etat[at={(0,0)}]{a1}{A}[]
+    \etat[right=2.2cm of a1]{b1}{B}[]
+    \transition[style=straight]{a1}{b1}[event=evt]
+  \end{tikzpicture}
+  &
+  \begin{tikzpicture}
+    \stmset{state/width=1.6cm, font=\scriptsize}
+    \etat[at={(0,0)}]{a2}{A}[]
+    \etat[right=2.2cm of a2]{b2}{B}[]
+    \transition[style=curve]{a2}{b2}[event=evt]
+  \end{tikzpicture}
+  &
+  \begin{tikzpicture}
+    \stmset{state/width=1.6cm, font=\scriptsize}
+    \etat[at={(0,0)}]{a3}{A}[]
+    \etat[right=2.2cm of a3]{b3}{B}[]
+    \transition[style=postit]{a3}{b3}[]
+  \end{tikzpicture}
+  \\
+  \texttt{style=straight} &
+  \texttt{style=curve} &
+  \texttt{style=postit}
+  \\[1.2cm]
+  \begin{tikzpicture}
+    \stmset{state/width=1.6cm, font=\scriptsize}
+    \etat[at={(0,0)}]{a4}{A}[]
+    \etat[right=2.6cm of a4, yshift=-0.9cm]{b4}{B}[]
+    \transition[style=orthogonal]{a4.south}{b4.west}[event=evt]
+  \end{tikzpicture}
+  &
+  \begin{tikzpicture}
+    \stmset{state/width=1.6cm, font=\scriptsize}
+    \etat[at={(0,0)}]{a5}{A}[]
+    \etat[right=2.6cm of a5, yshift=-0.9cm]{b5}{B}[]
+    \transition[style=angle, anglekind=hv]{a5.south}{b5.west}[event=evt]
+  \end{tikzpicture}
+  &
+  \begin{tikzpicture}
+    \stmset{state/width=1.6cm, font=\scriptsize}
+    \etat[at={(0,0)}]{a6}{A}[]
+    \etat[right=2.6cm of a6]{b6}{B}[]
+    \transition[style=loop, loopdir=above]{a6}{a6}[event=evt]
+  \end{tikzpicture}
+  \\
+  \texttt{style=orthogonal} &
+  \texttt{style=angle} &
+  \texttt{style=loop}
+\end{tabular}
+\end{document}

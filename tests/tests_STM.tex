@@ -1,0 +1,1100 @@
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage{pdflscape}
+\usepackage[margin=1.5cm]{geometry}
+
+
+\begin{document}
+
+\begin{landscape}
+  \begin{amSTM}[Mon diagramme STM]
+
+    \stmset{state/width=5.5cm}
+
+    % =========================
+    % STATES (PLACEMENT MANUEL)
+    % =========================
+
+    \etat[at={(0,0)}]{A}{État A}[
+      entry={power\_on(), $T=1$, $R+100000000000$},
+      do=monitor()
+    ]
+
+    \etat[below left=3cm and 3cm of A]{B}{État B}[
+      entry=init(),
+      do=run(),
+      exit=cleanup()
+    ]
+
+    \etat[below=3cm of B.south, anchor=north]{D}{Long titre de l'état avec retour si possible pour voir}[
+      entry=init(),
+      do=run(),
+      exit=cleanup()
+    ]
+
+    \etat[right=10cm of B]{C}{État C}[
+      exit=shutdown(),
+    ]
+
+    \etat[right=4cm of D]{E}{État en plus long}[
+      exit=shutdown()
+    ]
+
+    \source[left=2cm of A.west]{source}
+    \puits[below=1cm of D]{puits}
+
+    % =========================
+    % TRANSITIONS (3 STYLES)
+    % =========================
+
+    % 1. STRAIGHT
+    \transition[
+      style=straight
+    ]{A.south}{B.north}[event=start, guard=$x>0$, action=run()]
+
+    % 2. CURVE
+    \transition[style=curve]{B.east}{C.west}[event=next, guard=$y<10$, action=finish()]
+
+    % 3. ORTHOGONAL
+    \transition[event=reset, action=loop(), style=orthogonal]{C.west}{A.east}
+
+
+    % 4. CURVE
+    \transition[style=curve]{B.south}{D.north}[event=next, guard=$y<10$, action=finish()]
+
+
+    % 4. CURVE
+    \transition[style=curve]{B.350}{E.north}[event=next, guard=$y<10$, action=finish()]
+
+
+    % 4. CURVE
+    \transition[style=loop, loopdir=below]{E.320}{E.220}[event=next, guard={$y<100$}, action=finish()]
+
+    \transition[style=straight]{D.south}{puits}[]
+
+    \transition[style=straight]{source}{A.west}[]
+
+  \end{amSTM}
+
+
+
+
+
+
+
+
+  \begin{amSTM}[STM alim bois]
+    \stmset{state/width=5cm}
+
+    \source[at={(0,0)}]{source}
+    \etat[below=1cm of source.south]{att}{Attente demande départ}[
+      entry={C=0}
+    ]
+    \etat[below=2cm of att.south]{ext}{Extraction du bois}[
+      entry={C=1},
+      do={MEP=1},
+      exit={MEP=0}
+    ]
+    \etat[below left=2cm and 2 cm of ext.south]{imp}{Quantité de bois trop importante}[ populate=1]
+
+    \etat[below right=2cm and 2 cm of ext.south]{rot}{Rotation moteur extraction en sens inverse}[
+      entry={C=0},
+      do={MEN=1},
+      exit={MEN=0},
+    ]
+
+    \transition[]{source}{att.north}
+
+
+    \transition[
+      style=straight,
+      mirror=true
+    ]{$(ext.north west)!0.7!(ext.north east)$}{$(att.south west)!0.7!(att.south east)$}
+    [event={fin alim},
+      guard={alim=0},
+      action={C=0}]
+
+    \transition[
+      event={after(\SI{5}{\second})},
+      style=orthogonal,
+      detour=1cm
+    ]{rot.east}{ext.east}
+
+    \transition[
+      style=angle,anglekind=vh
+    ]{$(ext.south west)!0.7!(ext.south east)$}{rot.west}[event={when(effort==1)}]
+
+    \transition[style=angle, anglekind=vh, mirror=true]{$(ext.south west)!0.3!(ext.south east)$}{imp.east}[event={when(couv==0)}]
+
+    \transition[
+      event={when(couv==1)},
+      style=orthogonal,
+      detour=-1cm,
+      mirror=true
+    ]{imp.west}{ext.west}
+
+
+  \end{amSTM}
+
+
+  % =========================
+  % DEMO : composite, orthogonal regions, nouveaux styles
+  % =========================
+  \begin{amSTM}[Demo composite et styles]
+    \stmset{state/width=3.5cm}
+
+    % Sous-états (niveau -1)
+    \etat[at={(0,0)}]{s1}{Marche}[do=run(),populate=5]
+    \etat[right=2cm of s1.east]{s2}{Pause}[do=wait()]
+    \source[above=1cm of s1.north]{source}
+
+    % État composite englobant s1 et s2 (niveau 0)
+    \composite{P}{Fonctionnement}{(s1)(s2)(source)}
+
+    % État cible externe
+    \etat[below=2cm of P.south]{stop}{Arret}[entry=halt()]
+
+    % Transition interne (niveau -1 -> -1)
+    \transition[style=straight]{source.south}{s1.north}[]
+    \transition[style=straight]{s1.east}{s2.west}[event=suspend]
+    \transition[style=angle]{stop.east}{s2.south}[event=resume]
+    \transition[style=orthogonal, detour=-6cm,mirror=true]{stop.west}{P.west}[event=resume]
+    \transition[style=orthogonal,orthstart=v,detour=0.5, labelseg=3]{stop.north}{s1.south}[event=resume,guard={$c.\bar{a}$},action={N=N+1}]
+
+  \end{amSTM}
+
+
+
+  % DEMO : composite, orthogonal regions, nouveaux styles
+  % =========================
+  \begin{amSTM}[Demo composite et styles]
+    \stmset{state/width=3.5cm}
+
+    % Sous-états (niveau -1)
+    \etat[at={(0,0)}]{s1}{Marche}[do=run(),populate=5]
+    \etat[right=2cm of s1.east]{s2}{Pause}[do=wait()]
+
+    % État composite englobant s1 et s2 (niveau 0)
+    \composite{P}{Fonctionnement}{(s1)(s2)}
+
+    % État cible externe
+    \etat[below=2cm of P.south]{stop}{Arret}[entry=halt()]
+
+    % Transition interne (niveau -1 -> -1)
+    \transition[style=straight]{s1.east}{s2.west}[event=suspend]
+    \transition[style=angle]{stop.east}{s2.south}[event=resume]
+    \transition[style=orthogonal, detour=-6cm,mirror=true]{stop.west}{P.west}[event=resume]
+    \transition[style=orthogonal,orthstart=v,detour=0.5, labelseg=3]{stop.north}{s1.south}[event=resume,guard={$c.\bar{a}$},action={N=N+1}]
+
+  \end{amSTM}
+
+
+  % =========================
+  % DEMO : etatOrtho (barre verticale et horizontale)
+  % =========================
+  \begin{amSTM}[Demo etatOrtho]
+    \stmset{state/width=2.8cm}
+
+    % --- Région gauche : états r1a et r1b ---
+    \etat[at={(0,0)}]{r1a}{Chauffe}[do=heat()]
+    \etat[below=1.5cm of r1a]{r1b}{Refroidit}[do=cool()]
+    \source[above=1cm of r1a.north]{src1}
+    \transition[style=straight]{src1.south}{r1a.north}[]
+    \transition[style=straight]{r1a.south}{r1b.north}[event=done]
+
+    % --- Région droite : états r2a et r2b ---
+    \etat[right=1cm of r1a]{r2a}{Pompe ON}[do=pump()]
+    \etat[below=1.5cm of r2a]{r2b}{Pompe OFF}[do=idle()]
+    \source[above=1cm of r2a.north]{src2}
+    \transition[style=straight]{src2.south}{r2a.north}[]
+    \transition[style=straight]{r2a.south}{r2b.north}[event=stop]
+
+    % --- État orthogonal englobant (barre verticale, defaut) ---
+    \etatOrtho{M}{Machine}
+    {(src1)(r1a)(r1b)}
+    {(src2)(r2a)(r2b)}
+
+  \end{amSTM}
+
+  \begin{amSTM}[Demo etatOrtho barre=horizontal]
+    \stmset{state/width=2.8cm}
+
+    % --- Région haute : états h1 et h2 ---
+    \etat[at={(0,0)}]{h1}{Actif}[do=work()]
+    \etat[right=3cm of h1]{h2}{Veille}[do=sleep()]
+    \source[left=1.5cm of h1.west]{srch}
+    \transition[style=straight]{srch.east}{h1.west}[]
+    \transition[style=straight]{h1.east}{h2.west}[event=idle]
+
+    % --- Région basse : état h3 ---
+    \etat[below=1cm of h1, xshift=1.5cm]{h3}{Alarme}[entry=alert()]
+
+    % --- État orthogonal barre horizontale ---
+    \etatOrtho[barre=horizontal]{N}{Systeme}
+    {(srch)(h1)(h2)}
+    {(h3)}
+
+  \end{amSTM}
+
+  % =========================
+  % DEMO : fork / join
+  % =========================
+  \begin{amSTM}[Demo fork/join horizontal  ]
+    \stmset{state/width=2.5cm}
+
+    % État initial et état final
+    \source[at={(0,0)}]{sinit}
+
+    % Fork vertical : une entrée, deux sorties
+    \fork[below=1.5cm of sinit, orientation=horizontal]{fk}
+
+    % Branche gauche
+    \etat[below left=1.5cm and 1.5cm of fk]{gA}{Chauffe}[do=heat()]
+    \etat[below=1.5cm of gA]{gB}{Pression}[do=press()]
+
+    % Branche droite
+    \etat[below right=1.5cm and 1.5cm of fk]{dA}{Pompe}[do=pump()]
+    \etat[below=1.5cm of dA]{dB}{Filtre}[do=filter()]
+
+    % Join vertical : deux entrées, une sortie
+    \join[below right=1.5cm and 1.5cm of gB, orientation=horizontal]{jn}
+    \puits[below=1cm of jn]{sfin}
+
+
+    % Transitions
+    \transition[style=straight]{sinit.south}{fk.north}[]
+    \transition[style=straight]{fk.west}{gA.north}[]
+    \transition[style=straight]{fk.east}{dA.north}[]
+    \transition[style=straight]{gA.south}{gB.north}[event=ok]
+    \transition[style=straight]{dA.south}{dB.north}[event=ok]
+    \transition[style=straight]{gB.south}{jn.west}[]
+    \transition[style=straight]{dB.south}{jn.east}[]
+    \transition[style=straight]{jn.south}{sfin.north}[]
+
+  \end{amSTM}
+
+  \begin{amSTM}[Demo fork/join vertical]
+    \stmset{state/width=2.5cm}
+
+    \source[at={(0,0)}]{sinit2}
+
+
+    % Fork horizontal : une entrée, deux sorties
+    \fork[orientation=vertical, right=1.5cm of sinit2]{fkh}
+
+    % Branche haute
+    \etat[above right=1cm and 1.5cm of fkh]{hA}{Capteur}[do=sense()]
+    \etat[right=1.5cm of hA]{hB}{Calcul}[do=compute()]
+
+    % Branche basse
+    \etat[below right=1cm and 1.5cm of fkh]{bA}{Moteur}[do=run()]
+    \etat[right=1.5cm of bA]{bB}{Frein}[do=brake()]
+
+    % Join horizontal
+    \join[orientation=vertical, at={($(hB.east)!0.5!(bB.east)+(1.5cm,0)$)}]{jnh}
+    \puits[right=of jnh]{sfin2}
+
+    % Transitions
+    \transition[style=straight]{sinit2.east}{fkh.west}[]
+    \transition[style=orthogonal]{$(fkh.north east)!0.2!(fkh.south east)$}{hA.west}[]
+    \transition[style=orthogonal]{$(fkh.north east)!0.8!(fkh.south east)$}{bA.west}[]
+    \transition[style=straight]{hA.east}{hB.west}[event=done]
+    \transition[style=straight]{bA.east}{bB.west}[event=done]
+    \transition[style=orthogonal]{hB.east}{$(jnh.south west)!0.8!(jnh.north west)$}[]
+    \transition[style=orthogonal]{bB.east}{$(jnh.south west)!0.2!(jnh.north west)$}[]
+    \transition[style=straight]{jnh.east}{sfin2.west}[]
+
+  \end{amSTM}
+
+
+  % =========================
+  % STM Sécu alim (transcription de CHA_stmSecu.png)
+  % =========================
+  \begin{amSTM}[STM Sécu alim]
+    \stmset{state/width=7cm}
+
+    \source[at={(0,0)}]{sinit}
+
+    \etat[below=1.5cm of sinit]{s1}{Attente du 1er seuil d'effort}[]
+    \etat[below=2cm of s1]{s2}{Attente du 2ème seuil d'effort}[]
+    \etat[below=2cm of s2]{s3}{Mise en défaut}[
+    entry={Arrêt de la chaudière [alim:=0]; Alarme allumé [alarme:=1]},
+    exit={Redémarrage de la chaudière [alim:=1]; Alarme éteinte [alarme:=0]}
+    ]
+
+    % source → s1
+    \transition[style=straight]{sinit.south}{s1.north}[]
+
+    % s1 → s2 : Dépassement seuil d'effort [effort=1]
+    \transition[style=straight]{s1.south}{s2.north}[
+    event={Dépassement seuil d'effort [effort=1]}
+    ]
+
+    % s2 → s1 : at(60s) retour par la gauche
+    \transition[style=orthogonal, orthstart=h, detour=-2cm, mirror=true]{s2.west}{s1.west}[event={at (60s)}]
+
+    % s2 → s3 : Dépassement seuil d'effort [effort=1]
+    \transition[style=straight]{s2.south}{s3.north}[
+    event={Dépassement seuil d'effort [effort=1]}
+    ]
+
+    % s3 → s1 : Acquitement (côté droit, orthogonal)
+    % labelseg=2 = rail vertical, labelpos=0.8 = label à 80% du rail (vers le haut)
+    \transition[style=orthogonal, orthstart=h, detour=3cm, labelseg=2, labelpos=0.8, mirror=false]{s3.east}{s1.east}[
+      event={Acquitement}
+    ]
+
+  \end{amSTM}
+
+  % =========================
+  % ROB fonctionnement auto (transcription de ROB_stmFoncAuto.png)
+  % =========================
+
+  \begin{amSTM}[fonctionnement auto]
+    \stmset{state/width=3.5cm,font=\footnotesize}
+
+    \source[at={(0,0)}]{sinit}
+
+    % Colonne gauche : init puis traj
+    \etat[left=1cm of sinit]{init}{initialisation compteur}[entry={C:=0}]
+    \etat[below=1.5cm of init]{traj}{changement de trajectoire}[do=R()]
+
+    % Ligne horizontale depuis traj
+    \etat[right=3.5cm of traj]{deplj}{deplacement le long du joint}[do=M()]
+    \etat[right=2.5cm of deplj]{sortie}{sortie de l'outil}[entry={L:=1}]
+
+    % État orthogonal "deplacement et nettoyage" (à droite de sortie)
+    \etat[below=3.5cm of sortie]{dlent}{deplacement lent}[do=D\_lent()]
+    \etat[below=1cm of dlent]{nett}{nettoyage}[exit={L:=0}]
+
+    \source[left=0.8cm of dlent]{sA}
+    \puits[right=0.8cm of dlent]{pA}
+    \source[left=0.8cm of nett]{sB}
+    \puits[right=0.8cm of nett]{pB}
+
+    \etatOrtho[barre=horizontal]{ortho}{deplacement et nettoyage}{(sA)(dlent)(pA)}{(sB)(nett)(pB)}
+
+    % État final (sous ortho)
+    \coordinate (tmpUn) at ($(ortho.north west)!0.7!(ortho.south west)$);
+    \puits[left=4cm of tmpUn]{sfin}
+
+    % État attente (sous traj)
+    \etat[below=2cm of traj]{att}{attente}[]
+
+    % Transitions séquentielles
+    \transition[style=straight]{sinit}{init.east}[]
+    \transition[style=straight]{init.south}{traj.north}[guard={$\overline{\mathrm{pg}}$}]
+    \transition[style=straight]{traj.east}{deplj.west}[event={when(pg=1 or pd=1)}]
+    \transition[style=straight]{deplj.east}{sortie.west}[event={when(ph=1)}]
+    \transition[style=straight]{sortie.south}{sortie.south|-ortho.north}[event={when(ob=1)}]
+
+    % Transitions internes à l'état orthogonal
+    \transition[style=straight]{sA.east}{dlent.west}[]
+    \transition[style=straight]{dlent.east}{pA.west}[]
+    \transition[style=straight]{sB.east}{nett.west}[]
+    \transition[style=straight]{nett.east}{pB.west}[]
+
+    % ortho → sfin : pb [C=35]
+    \transition[style=straight]{tmpUn}{sfin}[event={when(pb=1)},guard={C=35}]
+
+    % ortho → attente : pb [c<35] / C:=C+1
+    \coordinate (tmpDeux) at ($(ortho.north west)!0.3!(ortho.south west)$);
+    \transition[style=angle, anglekind=hv]{tmpDeux}{att.south}[event={when(pb=1)}, guard={${C}<{35}$}, action={C:=C+1}]
+
+    % attente → traj : oh
+    \transition[style=straight,mirror=true]{att.north}{traj.south}[event={when(oh=1)}]
+
+  \end{amSTM}
+
+  % % % =========================
+  % % % ROB fonctionnement manuel (transcription de ROB_stm18Corr.png)
+  % % % =========================
+  \begin{amSTM}[fonctionnement manuel]
+    \stmset{state/width=3.5cm, font=\footnotesize}
+
+    % État central (sans titre)
+    \etat[at={(0,0)}]{centre}{Attente}[populate=2]
+
+    % 4 états périphériques
+    \etat[above left=2cm and 2.5cm of centre]{dhaut}{Déplacement haut}[do=M()]
+    \etat[above right=2cm and 2.5cm of centre]{rgauche}{Rotation gauche}[do=RG()]
+    \etat[below left=2cm and 2.5cm of centre]{dbas}{Déplacement bas}[do=D()]
+    \etat[below right=2cm and 2.5cm of centre]{rdroite}{rotation droite}[do=RD()]
+
+    % Source au-dessus du centre
+    \source[above=1.5cm of centre]{sinit}
+
+    % Composite englobant tout
+    \composite{P}{deplacements : fonctionnement manuel}{(sinit)(dhaut)(rgauche)(dbas)(rdroite)(centre)}
+
+    % Transitions
+    \transition[style=straight]{sinit.south}{centre.north}[]
+
+    % centre → rotation gauche : sg (sort par le haut-droite, arrive par le bas)
+    \transition[style=angle, anglekind=vh]{$(centre.north west)!0.7!(centre.north east)$}{rgauche.west}[event={when(sg=1)}]
+    % rotation gauche → centre : /sg+ph+pb (sort par le gauche, arrive haut-droite)
+    \transition[style=angle, anglekind=vh, mirror=true]{rgauche.south}{$(centre.north east)!0.3!(centre.south east)$}[event={when(/sg+ph+pb)}]
+
+    % centre → deplacement haut : sh
+    \transition[style=angle, anglekind=vh]{$(centre.north west)!0.3!(centre.north east)$}{dhaut.east}[event={when(sh=1)}]
+    % deplacement haut → centre : /sh+pb+ph
+    \transition[style=angle, anglekind=vh]{dhaut.south}{$(centre.north west)!0.3!(centre.south west)$}[event={when(sh=0 or pb=1 or ph=1)}]
+
+    % centre → rotation droite : sd
+    \transition[style=angle, anglekind=vh]{$(centre.south west)!0.7!(centre.south east)$}{rdroite.west}[event={when(sd=1)}]
+    % rotation droite → centre : /sd+pb+ph
+    \transition[style=angle, anglekind=vh]{rdroite.north}{$(centre.south east)!0.3!(centre.north east)$}[event={when(sd=0 or pb=1 or ph=1)}]
+
+    % centre → deplacement bas : sb
+    \transition[style=angle, anglekind=vh, mirror=true]{$(centre.south west)!0.3!(centre.south east)$}{dbas.east}[event={when(sb=1)}]
+    % deplacement bas → centre : /sb+pb+ph
+    \transition[style=angle, anglekind=vh, mirror=true]{dbas.north}{$(centre.south west)!0.3!(centre.north west)$}[event={when(sb=0 or pb=1 or ph=1)}]
+
+  \end{amSTM}
+
+  % % % =========================
+  % % % CO Balance Halo (transcription de co_diagrammeEtatsHalo.png)
+  % % % =========================
+  \begin{amSTM}[Balance Halo]
+    \stmset{state/width=3cm}
+
+    \source[at={(0,0)}]{sinit}
+    \etat[below=1.5cm of sinit]{tarage}{tarage}[do={tarer()}]
+    \etat[right=3cm of tarage]{pesage}{pesage}[do={peser()}]
+    \etat[right=2.5cm of pesage, width=2.2cm, align=center]{parret}{preparation arrêt}[do={arreter()}]
+    \puits[right=2cm of parret]{sfin}
+
+    % source → tarage
+    \transition[style=straight]{sinit.south}{tarage.north}[event={appuiOnOff}]
+
+    % tarage → pesage (au-dessus)
+    \transition[style=straight]{$(tarage.north east)!0.3!(tarage.south east)$}{$(pesage.north west)!0.3!(pesage.south west)$}[event=finTarage]
+    % pesage → tarage (en-dessous)
+    \transition[style=straight]{$(pesage.north west)!0.7!(pesage.south west)$}{$(tarage.north east)!0.7!(tarage.south east)$}[event={appuiBPtarage}]
+
+    % pesage → preparation arrêt
+    \transition[style=orthogonal, orthstart=v, detour=1cm]{pesage.north}{parret.north}[event={appuiOnOff}]
+
+    % pesage → pesage (boucle réflexive)
+    \transition[style=loop, loopdir=below]{pesage}{pesage}[event={when (masse$\neq$masse courante)}]
+
+    % pesage → preparation arrêt
+    \transition[style=straight]{pesage.east}{parret.west}[event={after(60s)}]
+
+    % puits
+    \transition[style=straight]{parret.east}{sfin.west}[event={after(2s)}]
+
+  \end{amSTM}
+
+  % =========================
+  % DEMO : Historique (shallow H et deep H*)
+  % =========================
+  \begin{amSTM}[Demo shallow \&\ deep history]
+    \stmset{state/width=2.5cm}
+
+    % Composite avec historique
+    \source[at={(0,0)}]{sinit}
+    \etat[right=2cm of sinit]{cp}{Composite Parent}[]
+
+    % Shallow history à l'entrée du composite
+    \shallowhistory[at={($(cp.south west)+(-0.8cm,0.cm)$)}]{hsh}
+
+    % Deep history
+    \deephistory[at={($(cp.south west)+(-0.8cm,-2.5cm)$)}]{hdh}
+
+    % Sous-états du composite
+    \etat[right=1cm of cp.east, yshift=0.8cm]{sa}{A}[do=actionA()]
+    \etat[right=1cm of cp.east, yshift=-0.8cm]{sb}{B}[do=actionB()]
+
+    % État externe
+    \etat[right=5cm of cp]{ext}{Extérieur}[]
+    \puits[below=1.5cm of ext]{sfin}
+
+    % Frontière composite
+    \composite{Q}{Parent}{(cp)(sa)(sb)(hsh)}
+
+    % Transitions
+    \transition[style=straight]{sinit.east}{cp.west}[]
+    \transition[style=straight]{cp.east}{sa.west}[event=goA]
+    \transition[style=straight]{cp.east}{sb.west}[event=goB]
+
+    % Puits
+    \transition[style=straight]{ext.south}{sfin.north}[]
+
+  \end{amSTM}
+
+  % =========================
+  % DEMO : Choice (pseudo-état choix)
+  % =========================
+  \begin{amSTM}[Demo choice]
+    \stmset{state/width=2.5cm}
+
+    \source[at={(0,0)}]{sinit}
+    \etat[right=2cm of sinit]{ready}{Prêt}[]
+
+    % Choice (diamond) pour branchement conditionnel
+    \choice[orientation=vertical, right=2cm of ready]{ch}
+
+    % Branches conditionnelles avec gardes exclusives
+    \etat[right=1.5cm of ch]{defaut}{Défaut}[]
+    \etat[above=1.cm of defaut]{haut}{Traitement A}[]
+    \etat[below=1.cm of defaut]{bas}{Traitement B}[]
+
+
+    % Puits
+    \puits[right=1cm of defaut]{sfin}
+
+    % Transitions
+    \transition[style=straight]{sinit.east}{ready.west}[]
+    \transition[style=straight]{ready.east}{ch.west}[]
+
+    % Branches avec gardes exclusives (else pour le reste)
+    \transition[style=angle, anglekind=vh]{ch.north}{haut.west}[guard={$x>10$}]
+    \transition[style=angle, anglekind=vh]{ch.south}{bas.west}[guard={$x<-10$}]
+    \transition[style=straight]{ch.east}{defaut.west}[guard={else}]
+
+    % Convergence vers puits
+    \transition[style=angle, anglekind=hv]{haut.east}{sfin.north}[]
+    \transition[style=angle, anglekind=hv]{bas.east}{sfin.south}[]
+    \transition[style=straight]{defaut.east}{sfin.west}[]
+
+  \end{amSTM}
+
+  % =========================
+  % DEMO : Entry / Exit / Terminate
+  % =========================
+  \begin{amSTM}[Demo entry, exit, terminate]
+    \stmset{state/width=2.5cm, font=\footnotesize}
+
+    % Entry point (point d'entrée du diagramme)
+    \entrypoint[at={(0,0)}]{entree}
+
+    % État principal
+    \etat[right=2cm of entree]{run}{Exécution}[]
+
+    % Exit point (sortie vers autre diagramme)
+    \exitpoint[right=2cm of run]{sortie}
+
+    % État intermédiaire
+    \etat[below=2cm of run]{stop}{Arrêt}[]
+
+    % Junction (fusion conditionnelle)
+    \junction[below=1cm of stop]{jonc}
+
+    % Terminate (fin sans destruction)
+    \terminate[below=1.5cm of jonc]{term}
+
+    \composite[symbole=true]{P}{Fonctionnement}{(entree)(sortie)(run)}
+
+    % Transitions
+    \transition[style=straight]{entree.east}{run.west}[]
+    \transition[style=straight]{run.east}{sortie.west}[event=external]
+    \transition[style=straight]{run.south}{stop.north}[event=stop]
+    \transition[style=straight]{stop.south}{jonc.north}[guard={ready}]
+    \transition[style=straight]{jonc.south}{term.north}[]
+
+    \postit[width=3cm, below right=0cm and 2cm of stop.center]{postit1}{Test post-it\\ des choses à dire}
+    \transition[style=postit]{postit1.south west}{jonc}[]
+
+
+  \end{amSTM}
+
+\end{landscape}
+
+
+% =========================
+% CO distributeur de boisson (co_stmET.png)
+% =========================
+\begin{amSTM}[Distributeur de boisson]
+  \stmset{state/width=3cm, font=\footnotesize, etatortho/region-sep=2mm}
+
+  % --- Région haute : préparation boisson ---
+  \source[at={(0,0)}]{s1}
+  \etat[right=1cm of s1]{pb}{préparation boisson}[
+    entry={placer\_gobelet()},
+    do={servir\_liquide()}
+  ]
+  \etat[right=1.5cm of pb]{fp}{fin préparation}[
+    do={ajouter\_sucre()}
+  ]
+  \puits[right=1cm of fp]{p1}
+
+  % --- Région basse : restitution monnaie ---
+  \source[below=2cm of s1]{s2}
+  \etat[right=1cm of s2, width=4cm]{rm}{restitution monnaie}[
+    entry={calculer\_monnaie\_à\_rendre()},
+    do={rendre\_monnaie()}
+  ]
+  \puits[at={(s2 -| p1.west)}]{p2}
+
+  % --- État orthogonal englobant (barre horizontale) ---
+  \etatOrtho[barre=horizontal]{ortho}{préparation boisson et restitution monnaie}
+  {(s1)(pb)(fp)(p1)}
+  {(s2)(rm)(p2)}
+
+  % --- Source unique externe à gauche de l'ortho ---
+  \source[below=1cm of ortho.south]{sinit}
+
+  % --- État externe : gobelet en attente ---
+  \etat[right=1cm of ortho, width=3.2cm]{ga}{gobelet en attente}[
+    do={afficher("retirer\_boisson")}
+  ]
+
+  % --- Puits final ---
+  \puits[at={(ga.center |- sinit.center)}, anchor=center]{pfin}
+
+  % --- Source externe → deux régions ---
+  \transition[style=straight]{sinit}{$(ortho.south west)!(sinit)!(ortho.south east)$}[]
+
+  % --- Transitions région haute ---
+  \transition[style=straight]{s1.east}{pb.west}[]
+  \transition[style=straight]{pb.east}{fp.west}[event={after(10s)}]
+  \transition[style=straight]{fp.east}{p1.west}[]
+
+  % --- Transitions région basse ---
+  \transition[style=straight]{s2.east}{rm.west}[]
+  \transition[style=straight]{rm.east}{p2.west}[]
+
+  % --- Sortie de l'etatOrtho vers gobelet en attente ---
+  \transition[style=straight]{ortho.east}{ga.west}[]
+
+  % --- Gobelet retiré → puits ---
+  \transition[style=straight,mirror=true]{ga.south}{pfin.north}[event={gobelet retiré}]
+
+\end{amSTM}
+
+
+
+\begin{amSTM}[Distributeur de boisson 2]
+  \stmset{diagram/margin=3mm, state/width=3.5cm, font=\scriptsize, etatortho/region-sep=2mm}
+
+
+  % --- Source unique left de l'ortho ---
+  \source[at={(0,0)}]{sinit}
+  \fork[right=0.5cm of sinit, orientation=vertical]{fk}
+
+  \etat[above right=1cm and 1.2cm of fk.east, anchor=west]{pb}{préparation boisson}[
+    entry={placer\_gobelet()},
+    do={servir\_liquide()}
+  ]
+  \etat[right=1.8cm of pb, width=2.9cm]{fp}{fin préparation}[
+    do={ajouter\_sucre()}
+  ]
+  %node fictif
+  \node[ left=0.cm of pb] (nf) {};
+  %\puits[right=0.5cm of fp]{p1}
+
+  % --- Région basse : restitution monnaie ---
+  %\source[below=2cm of s1]{s2}
+  \etat[below=2cm of pb.west, anchor=west, width=5.1cm]{rm}{restitution monnaie}[
+    entry={calculer\_monnaie\_à\_rendre()},
+    do={rendre\_monnaie()}
+  ]
+  %\puits[at={(s2 -| p1.west)}]{p2}
+
+  % --- État orthogonal englobant (barre horizontale) ---
+  \etatOrtho[barre=horizontal]{ortho}{préparation boisson et restitution monnaie}
+  {(pb)(fp)(nf)}
+  {(rm)}
+
+  \join[right=1cm of ortho.east]{j1}
+
+
+  % --- État externe : gobelet en attente ---
+  \etat[right=0.5cm of j1, width=3.2cm]{ga}{gobelet en attente}[
+    do={afficher("retirer boisson")}
+  ]
+
+  % --- Puits final ---
+  \puits[below=1cm of ga, anchor=center]{pfin}
+
+  % --- Source externe → deux régions ---
+  \transition[style=straight]{sinit}{fk}[]
+  \transition[style=orthogonal, orthstart=h]{$(fk.north east)!(pb.west)!(fk.south east)$}{pb.west}[]
+  \transition[style=orthogonal, orthstart=h]{$(fk.north east)!(rm.west)!(fk.south east)$}{rm.west}[]
+
+  % --- Transitions région haute ---
+  %\transition[style=straight]{s1.east}{pb.west}[]
+  \transition[style=straight]{pb.east}{fp.west}[event={after(10s)}]
+  %\transition[style=straight]{fp.east}{p1.west}[]
+
+  % --- Transitions région basse ---
+  %\transition[style=straight]{s2.east}{rm.west}[]
+  %\transition[style=straight]{rm.east}{p2.west}[]
+
+  % --- Sortie de l'etatOrtho vers gobelet en attente ---
+  \transition[style=orthogonal, orthstart=h]{fp.east}{$(j1.north west)!(fp.east)!(j1.south west)$}[]
+  \transition[style=orthogonal, orthstart=h]{rm.east}{$(j1.north west)!(rm.east)!(j1.south west)$}[]
+  \transition[style=straight]{j1}{ga.west}[]
+
+  % --- Gobelet retiré → puits ---
+  \transition[style=straight,mirror=true]{ga.south}{pfin}[event={gobelet retiré}]
+
+\end{amSTM}
+
+
+
+
+% \begin{itemize}
+%   \item sans doute tout en \texttt{texttt} à voir
+% \end{itemize}
+
+
+% =========================
+% CO hierarchisation (co_hierarchisation.png) : machine à état "radio"
+% METHODE : nœuds de transition auto-générés (trans-XX-YY) inclus dans le fit
+% =========================
+\begin{amSTM}[radio]
+  \stmset{state/width=3cm, font=\scriptsize}
+
+  % --- Sous-états de "alimenté" ---
+  \etat[at={(0,0)}]{roff}{Radio off}[]
+  \etat[right=2.8cm of roff, width=3cm]{ron}{Radio ON}[do={émettre\_son()}]
+  \source[above=0.5cm of roff]{si}
+
+  % ": radio AUTO" : état avec symbole composite et populate=2
+  \coordinate (autoc) at ($(roff.south)!0.5!(ron.south)$);
+  \etat[symbole=true, below=2.5cm of autoc]{auto}{radio AUTO}[populate=2]
+
+  % Points d'ancrage pour transitions décalées
+  \coordinate (roffOutUp) at ($(roff.east)+(0,0.3cm)$);
+  \coordinate (ronInUp) at ($(ron.west)+(0,0.3cm)$);
+  \coordinate (ronOutDown) at ($(ron.west)+(0,-0.3cm)$);
+  \coordinate (roffInDown) at ($(roff.east)+(0,-0.3cm)$);
+  \coordinate (roffOutLeft) at ($(roff.south)+(-0.3cm,0)$);
+  \coordinate (autoInUp) at ($(auto.west)-(0,0.3cm)$);
+  \coordinate (autoOutUp) at ($(auto.west)+(0,0.3cm)$);
+  \coordinate (roffInRight) at ($(roff.south)-(-0.3cm,0)$);
+  \coordinate (autoOutRight) at ($(auto.east)+(0,0.3cm)$);
+  \coordinate (ronInLeft) at ($(ron.south)-(0.3cm,0)$);
+  \coordinate (ronOutRight) at ($(ron.south)+(0.3cm,0)$);
+  \coordinate (autoInDown) at ($(auto.east)+(0,-0.3cm)$);
+
+  % Transitions internes à "alimenté" (créent des nœuds nommés trans-XX-YY)
+  \transition[style=straight]{si.south}{roff.north}[]
+  \transition[style=straight]{roffOutUp}{ronInUp}[event=power\_ON]
+  \transition[style=straight,mirror=true]{ronOutDown}{roffInDown}[event=power\_OFF]
+
+  % roff <-> auto
+  \transition[style=angle, anglekind=vh, mirror=true]{roffOutLeft}{autoInUp}[event=power\_AUTO]
+  \transition[style=angle, anglekind=hv, mirror=true]{autoOutUp}{roffInRight}[event=power\_OFF]
+
+  % auto <-> ron
+  \transition[style=angle, anglekind=hv]{autoOutRight}{ronInLeft}[event=power\_ON]
+  \transition[style=angle, anglekind=vh]{ronOutRight}{autoInDown}[event=power\_AUTO]
+
+  % --- Composite englobant "alimenté" avec états ET nœuds de transition ---
+  % Noms auto-générés : trans-<source>-<destination> (basé sur les arguments #2 et #3)
+  \composite{alim}{alimenté}{(si)(roff)(ron)(auto)(trans-si-roff)(trans-roffOutUp-ronInUp)(trans-ronOutDown-roffInDown)(trans-roffOutLeft-autoInUp)(trans-autoOutUp-roffInRight)(trans-autoOutRight-ronInLeft)(trans-ronOutRight-autoInDown)}
+
+  % --- État de plus haut niveau "non alimenté" + source initiale ---
+  \etat[above=1cm of alim, anchor=south]{na}{non alimenté}[]
+  \source[left=1cm of na]{sinit}
+
+  % --- Transitions niveau haut ---
+  \transition[style=straight]{sinit.east}{na.west}[]
+  \transition[style=straight, mirror=true]{$(na.south)+(-0.4cm,0)$}{$(alim.north)+(-0.4cm,0)$}[event=brancher()]
+  \transition[style=straight,mirror=true]{$(alim.north)+(0.4cm,0)$}{$(na.south)+(0.4cm,0)$}[event=débrancher()]
+
+\end{amSTM}
+
+% =========================
+% CO hierarchisation - METHODE ALTERNATIVE avec local bounding box
+% (historique : utilise un scope englobant pour capturer tout le contenu)
+% =========================
+\begin{amSTM}[radio-scope]
+  \stmset{state/width=3cm, font=\scriptsize}
+
+  % --- Contenu du composite "alimenté" (scope avec local bounding box) ---
+  \begin{scope}[local bounding box=alimcontent]
+    % Sous-états
+    \etat[at={(0,0)}]{roff}{Radio off}[]
+    \etat[right=2.8cm of roff, width=3cm]{ron}{Radio ON}[do={émettre\_son()}]
+    \source[above=0.5cm of roff]{si}
+
+    % ": radio AUTO" : état avec symbole composite et populate=2
+    \coordinate (autoc) at ($(roff.south)!0.5!(ron.south)$);
+    \etat[symbole=true, below=2.5cm of autoc]{auto}{radio AUTO}[populate=2]
+
+    % Transitions internes à "alimenté"
+    \transition[style=straight]{si.south}{roff.north}[]
+    \transition[style=straight]{$(roff.east)+(0,0.3cm)$}{$(ron.west)+(0,0.3cm)$}[event=power\_ON]
+    \transition[style=straight,mirror=true]{$(ron.west)+(0,-0.3cm)$}{$(roff.east)+(0,-0.3cm)$}[event=power\_OFF]
+
+    % roff <-> auto
+    \transition[style=angle, anglekind=vh, mirror=true]{$(roff.south) + (-0.3cm,0)$}{$(auto.west) - (0,0.3cm)$}[event=power\_AUTO]
+    \transition[style=angle, anglekind=hv, mirror=true]{$(auto.west) + (0,0.3cm)$}{$(roff.south) - (-0.3cm,0)$}[event=power\_OFF]
+
+    % auto <-> ron
+    \transition[style=angle, anglekind=hv]{$(auto.east)+(0,0.3cm)$}{$(ron.south)-(0.3cm,0)$}[event=power\_ON]
+    \transition[style=angle, anglekind=vh]{$(ron.south)+(0.3cm,0)$}{$(auto.east)+(0,-0.3cm)$}[event=power\_AUTO]
+  \end{scope}
+
+  % --- Composite englobant "alimenté" ---
+  \composite{alim}{alimenté}{(alimcontent)}
+
+  % --- État de plus haut niveau "non alimenté" + source initiale ---
+  \etat[above=1cm of alim, anchor=south]{na}{non alimenté}[]
+  \source[left=1cm of na]{sinit}
+
+  % --- Transitions niveau haut ---
+  \transition[style=straight]{sinit.east}{na.west}[]
+  \transition[style=straight, mirror=true]{$(na.south)+(-0.4cm,0)$}{$(alim.north)+(-0.4cm,0)$}[event=brancher()]
+  \transition[style=straight,mirror=true]{$(alim.north)+(0.4cm,0)$}{$(na.south)+(0.4cm,0)$}[event=débrancher()]
+
+\end{amSTM}
+
+
+
+
+
+
+
+
+
+
+
+
+% =========================
+% CO Synthèse - reproduction de co_stmSynthese.png
+% Diagramme d'états complet illustrant toutes les notations
+% =========================
+
+\begin{amSTM}[Machine à État]
+  \stmset{state/width=2cm, font=\scriptsize}
+
+  % --- États ---
+  \etat[at={(0,0)}]{e1}{état 1}[do={activité 1}]
+  \etat[at={(8,-3)}]{e2}{état 2}[entry={action 2}, do={activité 2}]
+  \etat[at={(-2,-5)}, symbole=true]{comp}{: diagramme d'états 2}[populate=2]
+
+  % --- Pseudo-états ---
+  \source[at={(-2,2)}]{src}
+  \puits[left=3cm of $(e2.north west)!0.7!(e2.south west)$]{fin}
+
+  % --- Transitions ---
+  % source -> état 1
+  \transition[style=angle,anglekind=vh, labelseg=1, mirror =true]{src}{$(e1.north west)!0.3!(e1.south west)$}[event={évènement 1}, guard={condition 1}]
+  % état 1 réflexive
+  \transition[style=loop, loopdir=above]{e1.70}{e1.110}[guard={condition 3}]
+  % état 1 -> état 2
+  \transition[style=angle, anglekind=hv]{e1.east}{e2.north}[event={évènement 1}, guard={condition 2}, action={effet 1}]
+  % composite -> état 1 (after 30 s)
+  \transition[style=angle, anglekind=vh]{comp.north}{$(e1.north west)!0.7!(e1.south west)$}[event={after(30 s)}]
+  % état 1 -> composite (évènement 2)
+  \transition[style=angle, anglekind=vh, mirror=true]{e1.250}{$(comp.north east)!0.3!(comp.south east)$}[event={évènement 2}]
+  % état 2 -> état 1 (sans évènement, route par le bas)
+  \transition[style=angle, anglekind=hv]{$(e2.north west)!0.3!(e2.south west)$}{$(e1.south west)!0.7!(e1.south east)$}[]
+  % état 2 -> état final (when)
+  \transition[style=straight]{$(e2.north west)!0.7!(e2.south west)$}{fin.east}[event={when(compteur = n)}]
+
+  % --- Post-its : placés après les nœuds cibles, en position relative ---
+  \postit[above left=0.5cm and 0.cm of src, anchor=south, width=2cm]{pDepart}{état de départ}
+  \postit[above right=1.cm and 0.2cm of trans-e1-e1, anchor=center,width=2.5cm]{pReflexive}{transition réflexive}
+  \postit[above= 1cm of trans-e1-e2, width=3cm, anchor=south]{pCondLog}{condition logique de changement d'état associée à l'évènement 1}
+  \postit[above right=1cm and 1cm of trans-e1-e2, width=2.5cm]{pEffet}{l'effet 1 est effectué au franchissement de la transition}
+  \postit[above left=1cm and 0.2cm of trans-comp-e1, anchor=south, width=1.5cm]{pTemporel}{évènement temporel}
+  \postit[below =0.5cm of trans-e1-e2, anchor=north,width=1.5cm]{pTransition}{transition}
+  \postit[below=0.5cm of comp, width=3.5cm]{pComposite}{Etat composite. Le diagramme d'état 2 est décrit ailleurs. Il aurait pu aussi être spécifié à l'intérieur de ce noeud}
+  \postit[below left=2cm and 0.2cm of trans-e2-e1, width=2.5cm]{pAucun}{Aucun évènement n'est associé à cette transition. Lorsque l'activité 2 est terminée, la transition est franchie}
+  \postit[below=0.5cm of fin, width=2cm]{pFinal}{état final}
+  \postit[below=1.5cm of trans-e2-fin, width=3cm]{pWhen}{évènement lié à un changement de valeur (mot clé ``when''). Ici la valeur est interne au système}
+  \postit[above right =1.cm and 0.4cm of e2,anchor=center, width=2.cm]{pAction2}{l'action 2 est effectué à l'entrée de l'état 2}
+  \postit[below right=2.5cm  and 0.cm of e2, anchor=center, width=2.cm]{pActivite2}{l'activité 2 dure tant que l'état 2 est actif}
+
+  % --- Connecteurs pointillés des post-its ---
+  \transition[style=postit]{pDepart.south}{src}[]
+  \transition[style=postit]{pReflexive.south}{trans-e1-e1}[]
+  \transition[style=postit]{pCondLog.south}{trans-e1-e2}[]
+  \transition[style=postit]{pEffet.south}{trans-e1-e2.north east}[]
+  \transition[style=postit]{pTemporel.south}{trans-comp-e1}[]
+  \transition[style=postit]{pTransition.north}{trans-e1-e2}[]
+  \transition[style=postit]{pComposite.north}{comp}[]
+  \transition[style=postit]{pAucun.north}{pAucun.north  |- trans-e2-e1}[]
+  \transition[style=postit]{pFinal.north}{fin}[]
+  \transition[style=postit]{pWhen.north}{trans-e2-fin}[]
+  \transition[style=postit]{pAction2.south}{e2}[]
+  \transition[style=postit]{pActivite2.north}{e2}[]
+
+\end{amSTM}
+
+
+% =========================
+% CO Pour aller plus loin - reproduction de co_stmPourAllerPlusLoin.png
+% Pseudo-états avancés : entrypoint, exitpoint, terminate, choice,
+% deephistory, shallowhistory, fork, join, état orthogonal
+% =========================
+
+\begin{amSTM}[Machine à État][Pseudo-états]
+  \stmset{state/width=2cm, font=\scriptsize}
+
+  % --- Pseudo-état d'entrée (ancre du diagramme) ---
+  \entrypoint[at={(0,0)}]{ep}
+
+  % --- États simples ---
+  % --- Pseudo-état choice ---
+  \etat[below=1.cm of ep]{e1}{état 1}[]
+  \choice[below=1cm of e1, orientation=horizontal]{ch1}
+  \etat[below=1cm of ch1]{e2}{état 2}[]
+  \choice[below=1cm of e2, orientation=horizontal]{ch2}
+
+  % --- Pseudo-état terminate ---
+  \terminate[left=1cm of ch1]{term}
+
+  % --- États composites avec historique ---
+  \deephistory[right=2cm of ch1]{dh}
+  \coordinate (compDH-pad1) at ($(dh.east)+(0.75cm,0)$);
+  \coordinate (compDH-pad2) at ($(dh.west)-(0.75cm,0)$);
+  \composite{compDH}{état composite 2}{(dh)(compDH-pad1)(compDH-pad2)}
+
+  \shallowhistory[right=2cm of ch2]{sh}
+  \coordinate (compSH-pad1) at ($(sh.east)+(0.75cm,0)$);
+  \coordinate (compSH-pad2) at ($(sh.west)-(0.75cm,0)$);
+  \composite{compSH}{état composite 3}{(sh)(compSH-pad1)(compSH-pad2)}
+
+  % Fork 
+  \fork[below right=3cm and 0.5cm of ch2, anchor=center, orientation=vertical]{fk}
+
+  % --- État orthogonal ---
+  % Sous-états (déclarés avant \etatOrtho)
+
+
+  \etat[above right =0.25cm and 2.5cm of fk.west, anchor=south, width=2cm]{e5}{état 5}[]
+  \etat[below right =0.25cm and 2.5cm of fk.west, anchor=north, width=2cm]{e4}{état 4}[]
+  % Noeuds fictifs pour le fork
+  \coordinate (fk-pad1) at ($(e5.east)+(0.5,0)$);
+  \coordinate (fk-pad2) at ($(e4.east)+(0.5,0)$);
+  \coordinate (fk-pad11) at ($(e5.west)-(0.5,0)$);
+  \coordinate (fk-pad22) at ($(e4.west)-(0.5,0)$);
+
+
+  % État orthogonal encadrant
+  \etatOrtho[barre=horizontal]{ortho}{état composite orthogonal 1}{(e5)(fk-pad1)(fk-pad11)}{(e4)(fk-pad2)(fk-pad22)}
+
+
+  %  Join
+  \join[right=2.5cm of $(e5.south)!0.5!(e4.north)$, orientation=vertical]{jn}
+
+  % --- Pseudo-état de sortie ---
+  \exitpoint[right=0.5cm of jn]{xp}
+
+  % --- Transitions ---
+  \transition[style=straight]{ep}{e1.north}[]
+  \transition[style=straight]{e1.south}{ch1.north}[]
+  \transition[style=straight]{ch1.west}{term}[]
+  \transition[style=straight]{ch1.south}{e2.north}[]
+  \transition[style=straight]{ch1.east}{dh}[]
+  \transition[style=straight]{ch2.east}{ch2.east -|compSH.west}[]
+  \transition[style=straight]{e2.south}{ch2.north}[]
+  \transition[style=angle, anglekind=vh]{ch2.south}{fk.west}[]
+  \transition[style=straight]{e5.west -| fk.north east}{e5.west}[]
+  \transition[style=straight]{e4.west -| fk.north east}{e4.west}[]
+  \transition[style=straight]{e5.east}{e5.east -| jn.west}[]
+  \transition[style=straight]{e4.east}{e4.east -| jn.west}[]
+  \transition[style=straight]{jn.east}{xp}[]
+
+  % --- Post-its ---
+  \postit[right=0.5cm of ep, width=3cm]{pEntry}{point d'entrée du diagramme (entry point)}
+  \postit[left=0.8cm of term, anchor=east, width=2.5cm]{pTerminate}{arrêt du diagramme (terminate)}
+  \postit[left=0.8cm of ch2, anchor=east, width=2.5cm]{pChoice}{Sélection de séquences exclusives (choice)}
+  \postit[right=1.5cm of dh, anchor=west, width=3.5cm]{pDH}{Souvenir du dernier sous-état avec propagation dans les niveaux hiérarchiques inférieurs (deep history)}
+
+  \postit[right=1.5cm of sh, anchor=west, width=3.5cm]{pSH}{Souvenir du dernier sous-état sans propagation dans les niveaux hiérarchiques inférieurs (shallow history)}
+  \postit[right=0.5cm of xp, anchor=west, width=2.5cm]{pExit}{point de sortie du diagramme (exit point)}
+  \postit[left=1.5cm of fk.south west, anchor=east, width=3cm]{pFork}{Divergence de séquences parallèles (fork)}
+  \postit[below=0.5cm of ortho, anchor=north, width=4cm]{pOrtho}{Les états 4 et 5 sont disjoints mais traduisent un unique état du système}
+  \postit[below right=0.5cm and 1cm of jn, anchor=north west, width=2.5cm]{pJoin}{Convergence des séquences (join)}
+
+  % --- Connecteurs post-its ---
+  \transition[style=postit]{pEntry.west}{ep}[]
+  \transition[style=postit]{pTerminate.east}{term}[]
+  \transition[style=postit]{pChoice.east}{ch2}[]
+  \transition[style=postit]{pDH.west}{dh}[]
+  \transition[style=postit]{pSH.west}{sh}[]
+  \transition[style=postit]{pExit.west}{xp}[]
+  \transition[style=postit]{pFork.east}{fk.south west}[]
+  \transition[style=postit]{pOrtho.north}{ortho}[]
+  \transition[style=postit]{pJoin.west}{jn.south east}[]
+
+\end{amSTM}
+
+
+
+
+
+
+
+% =========================
+% CHA STM Sécu alim
+% =========================
+
+\begin{amSTM}[Machine à État][STM Sécu alim]
+  \stmset{state/width=3.5cm, font=\small}
+
+  % --- Pseudo-état initial ---
+  \source[at={(0,0)}]{src}
+
+  % --- États ---
+  \etat[below=1cm of src]{att1}{Attente du 1er seuil d'effort}[]
+  \etat[below=2cm of att1]{att2}{Attente du 2ème seuil d'effort}[]
+  \etat[below=2cm of att2, width=10cm]{defaut}{Mise en défaut}[%
+  entry={Arrêt de la chaudière [alim:=0]; Alarme allumé [alarme:=1]},
+  exit={Redémarrage de la chaudière [alim:=1]; Alarme éteinte [alarme:=0]}%
+  ]
+
+  % --- Transitions ---
+  \transition[style=straight]{src}{att1}[]
+  \transition[style=straight]{att1.south}{att2.north}[event={Dépassement seuil d'effort}, guard={effort=1}]
+  \transition[style=straight]{att2.south}{defaut.north}[event={Dépassement seuil d'effort}, guard={effort=1}]
+
+  % at(60s) : att2 -> att1 par la gauche
+  \transition[style=angle, anglekind=vh, mirror=true]{att2.west}{att1.west}[event={at (60s)}]
+
+  % Acquitement : defaut -> att1 par la droite
+  \transition[style=angle, anglekind=vh]{defaut.east}{att1.east}[event={Acquitement}]
+
+\end{amSTM}
+
+
+
+\begin{amSTM}[Robot Ruboglass sous tension]
+  \stmset{state/width=3cm, font=\footnotesize}
+
+  \source[at={(0,0)}]{source}
+  \etat[below=1cm of source.south]{arret}{Arrêt}[entry={},populate=2]
+  \etat[below=2cm of arret.south, symbole=true]{manu}{Fonctionnement manuel}[entry={}, do={}, exit={},populate=2]
+  \etat[right=3cm of arret, symbole=true]{auto}{Fonctionnement automatique}[ populate=2]
+  \etat[right=2.cm of auto]{def}{Défaillance}[entry={}, do={alarme\_AL()}, exit={}]
+
+  \transition[]{source}{arret.north}[event={mise en route}]
+  \coordinate (tmp) at ($(arret.north east)!0.3!(arret.south east)$);
+  \transition[]{tmp}{tmp -| auto.west}[event={dcy},guard={$\mathrm{auto}\ldotp \overline{\mathrm{pg}}\ldotp\overline{\mathrm{pd}}$}]
+  \coordinate (tmp) at ($(arret.north east)!0.7!(arret.south east)$);
+  \transition[]{tmp -| auto.west}{tmp}[event={when(C=35)},guard={}]
+  \transition[]{auto.east}{def}[event={defaillance},guard={}]
+  \coordinate (tmp) at ($(manu.north east)!0.7!(manu.south east)$);
+  \transition[style=angle, anglekind=vh]{def.south}{tmp}[event={when(manu=1)},guard={}]
+  \coordinate (tmp) at ($(manu.north east)!0.3!(manu.south east)$);
+  \transition[style=angle, anglekind=vh, mirror=true]{auto.south}{tmp}[event={when(manu=1)},guard={}]
+  \coordinate (tmp) at ($(arret.south west)!0.3!(arret.south east)$);
+  \transition[style=straight, mirror=true]{tmp}{tmp|-manu.north}[event={when(manu=1)},guard={}]
+   \coordinate (tmp) at ($(arret.south west)!0.7!(arret.south east)$);
+  \transition[style=straight, mirror=true]{tmp|-manu.north}{tmp}[event={when(manu=0)},guard={}]
+
+
+
+\end{amSTM}
+
+
+
+
+
+
+
+
+
+
+
+
+
+\end{document}

@@ -1,0 +1,60 @@
+% Exemple : distributeur de boisson (regions orthogonales + fork/join) -- transcription de co_stmET.png
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amSTM}[Distributeur de boisson]
+  \stmset{diagram/margin=3mm, state/width=3.5cm, font=\scriptsize, etatortho/region-sep=2mm}
+
+  % --- Source + fork (deux regions paralleles) ---
+  \source[at={(0,0)}]{sinit}
+  \fork[right=0.5cm of sinit, orientation=vertical]{fk}
+
+  \etat[above right=1cm and 1.2cm of fk.east, anchor=west]{pb}{préparation boisson}[
+    entry={placer\_gobelet()},
+    do={servir\_liquide()}
+  ]
+  \etat[right=1.8cm of pb, width=2.9cm]{fp}{fin préparation}[
+    do={ajouter\_sucre()}
+  ]
+  % node fictif (alignement)
+  \node[left=0.cm of pb] (nf) {};
+
+  % --- Region basse : restitution monnaie ---
+  \etat[below=2cm of pb.west, anchor=west, width=5.1cm]{rm}{restitution monnaie}[
+    entry={calculer\_monnaie\_à\_rendre()},
+    do={rendre\_monnaie()}
+  ]
+
+  % --- Etat orthogonal englobant (barre horizontale) ---
+  \etatOrtho[barre=horizontal]{ortho}{préparation boisson et restitution monnaie}
+  {(pb)(fp)(nf)}
+  {(rm)}
+
+  \join[right=1cm of ortho.east]{j1}
+
+  % --- Etat externe : gobelet en attente ---
+  \etat[right=0.5cm of j1, width=3.2cm]{ga}{gobelet en attente}[
+    do={afficher("retirer boisson")}
+  ]
+
+  % --- Puits final ---
+  \puits[below=1cm of ga, anchor=center]{pfin}
+
+  % --- Source -> fork -> deux regions ---
+  \transition[style=straight]{sinit}{fk}[]
+  \transition[style=orthogonal, orthstart=h]{$(fk.north east)!(pb.west)!(fk.south east)$}{pb.west}[]
+  \transition[style=orthogonal, orthstart=h]{$(fk.north east)!(rm.west)!(fk.south east)$}{rm.west}[]
+
+  % --- Transitions region haute ---
+  \transition[style=straight]{pb.east}{fp.west}[event={after(10s)}]
+
+  % --- Regions -> join ---
+  \transition[style=orthogonal, orthstart=h]{fp.east}{$(j1.north west)!(fp.east)!(j1.south west)$}[]
+  \transition[style=orthogonal, orthstart=h]{rm.east}{$(j1.north west)!(rm.east)!(j1.south west)$}[]
+  \transition[style=straight]{j1}{ga.west}[]
+
+  % --- Gobelet retire -> puits ---
+  \transition[style=straight,mirror=true]{ga.south}{pfin}[event={gobelet retiré}]
+
+\end{amSTM}
+\end{document}

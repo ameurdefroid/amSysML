@@ -1,0 +1,32 @@
+% Exemple : balance Halo (boucle reflexive + temporisees) -- transcription de co_diagrammeEtatsHalo.png
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amSTM}[Balance Halo]
+  \stmset{state/width=3cm}
+
+  \source[at={(0,0)}]{sinit}
+  \etat[below=1.5cm of sinit]{tarage}{tarage}[do={tarer()}]
+  \etat[right=3cm of tarage]{pesage}{pesage}[do={peser()}]
+  \etat[right=2.5cm of pesage, width=2.2cm, align=center]{parret}{preparation arrêt}[do={arreter()}]
+  \puits[right=2cm of parret]{sfin}
+
+  % source -> tarage
+  \transition[style=straight]{sinit.south}{tarage.north}[event={appuiOnOff}]
+
+  % tarage <-> pesage
+  \transition[style=straight]{$(tarage.north east)!0.3!(tarage.south east)$}{$(pesage.north west)!0.3!(pesage.south west)$}[event=finTarage]
+  \transition[style=straight]{$(pesage.north west)!0.7!(pesage.south west)$}{$(tarage.north east)!0.7!(tarage.south east)$}[event={appuiBPtarage}]
+
+  % pesage -> preparation arret (par le haut)
+  \transition[style=orthogonal, orthstart=v, detour=1cm]{pesage.north}{parret.north}[event={appuiOnOff}]
+
+  % boucle reflexive sur pesage
+  \transition[style=loop, loopdir=below]{pesage}{pesage}[event={when (masse$\neq$masse courante)}]
+
+  % temporisees
+  \transition[style=straight]{pesage.east}{parret.west}[event={after(60s)}]
+  \transition[style=straight]{parret.east}{sfin.west}[event={after(2s)}]
+
+\end{amSTM}
+\end{document}

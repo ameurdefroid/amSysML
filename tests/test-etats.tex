@@ -1,0 +1,38 @@
+% Test : etats (\etat)
+%  - entry / do / exit
+%  - populate (lignes fictives)
+%  - width local, font, symbole=true
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\begin{amSTM}[Test etats]
+  \stmset{state/width=4cm}
+
+  \etat[at={(0,0)}]{A}{Complet}[
+    entry=init(),
+    do=run(),
+    exit=cleanup()
+  ]
+
+  \etat[right=6cm of A]{B}{Vide}[]
+
+  \etat[below=2cm of A]{C}{Populate=3}[populate=3]
+
+  \etat[below=2cm of B, width=2.5cm]{D}{Largeur locale 2.5cm, titre tres long pour tester le retour a la ligne}[]
+
+  \etat[below=2cm of C, symbole=true]{E}{Symbole composite}[populate=1]
+
+\end{amSTM}
+
+\bigskip
+
+% Font globale via stmset
+\begin{amSTM}[Test font]
+  \stmset{state/width=3cm, font=\scriptsize}
+  \etat[at={(0,0)}]{F}{Petite police}[do=test()]
+  \etat[right=5cm of F]{G}{Idem}[entry=e(), exit=x()]
+\end{amSTM}
+
+\end{document}

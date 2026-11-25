@@ -1,0 +1,114 @@
+% Test : etats composites et orthogonaux
+%  \composite (+ symbole) \etatOrtho (barre=vertical|horizontal)
+%  Methodes d'inclusion des transitions internes dans le fit :
+%   - noeuds de transition auto-nommes trans-<src>-<dst>
+%   - local bounding box sur un scope
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\begin{amSTM}[Composite simple]
+  \stmset{state/width=3cm}
+
+  \etat[at={(0,0)}]{s1}{Marche}[do=run(), populate=2]
+  \etat[right=2.5cm of s1]{s2}{Pause}[do=wait()]
+  \source[above=1cm of s1]{src}
+
+  \composite{P}{Fonctionnement}{(src)(s1)(s2)}
+
+  \etat[below=3cm of P.south]{stop}{Arrêt}[entry=halt()]
+
+  \transition{src.south}{s1.north}[]
+  \transition{s1.east}{s2.west}[event=suspend]
+  \transition{s2.south}{stop.north}[event=halt]
+  \transition[style=angle]{stop.east}{s2.south}[event=resume]
+  \transition[style=orthogonal, detour=-4cm, mirror=true]{stop.west}{P.west}[event=restart]
+
+\end{amSTM}
+
+\bigskip
+
+\begin{amSTM}[Composite + noeuds trans-* dans le fit]
+  \stmset{state/width=2.5cm, font=\scriptsize}
+
+  \etat[at={(0,0)}]{roff}{Off}[]
+  \etat[right=2.5cm of roff]{ron}{On}[]
+  \source[above=0.8cm of roff]{si}
+
+  % Les transitions creent des noeuds nommes trans-<src>-<dst> :
+  % on les inclut dans le fit pour englober tout le contenu.
+  \transition{si.south}{roff.north}[]
+  \transition{$(roff.east)+(0,0.25cm)$}{$(ron.west)+(0,0.25cm)$}[event=on]
+  \transition[mirror=true]{$(ron.west)+(0,-0.25cm)$}{$(roff.east)+(0,-0.25cm)$}[event=off]
+
+  \composite{alim}{alimenté}{%
+    (si)(roff)(ron)%
+    (trans-si-roff)%
+    (trans-roff-ron)%
+    (trans-ron-roff)%
+  }
+
+  \etat[above=1cm of alim, anchor=south]{na}{non alimenté}[]
+  \source[left=1cm of na]{sinit}
+  \transition{sinit.east}{na.west}[]
+  \transition[mirror=true]{na.south}{alim.north}[event=brancher]
+
+\end{amSTM}
+
+\bigskip
+
+\begin{amSTM}[Composite + local bounding box]
+  \stmset{state/width=2.5cm, font=\scriptsize}
+
+  \begin{scope}[local bounding box=alimcontent]
+    \etat[at={(0,0)}]{roff}{Off}[]
+    \etat[right=2.5cm of roff]{ron}{On}[]
+    \source[above=0.8cm of roff]{si}
+    \transition{si.south}{roff.north}[]
+    \transition{$(roff.east)+(0,0.25cm)$}{$(ron.west)+(0,0.25cm)$}[event=on]
+    \transition[mirror=true]{$(ron.west)+(0,-0.25cm)$}{$(roff.east)+(0,-0.25cm)$}[event=off]
+  \end{scope}
+
+  \composite{alim}{alimenté}{(alimcontent)}
+\end{amSTM}
+
+\bigskip
+
+\begin{amSTM}[etatOrtho barre=vertical]
+  \stmset{state/width=2.5cm, font=\small}
+
+  \etat[at={(0,0)}]{r1a}{Chauffe}[do=heat()]
+  \etat[below=1.5cm of r1a]{r1b}{Refroidit}[do=cool()]
+  \source[above=1cm of r1a]{src1}
+  \transition{src1.south}{r1a.north}[]
+  \transition{r1a.south}{r1b.north}[event=done]
+
+  \etat[right=1cm of r1a]{r2a}{Pompe ON}[do=pump()]
+  \etat[below=1.5cm of r2a]{r2b}{Pompe OFF}[do=idle()]
+  \source[above=1cm of r2a]{src2}
+  \transition{src2.south}{r2a.north}[]
+  \transition{r2a.south}{r2b.north}[event=stop]
+
+  \etatOrtho{M}{Machine}{(src1)(r1a)(r1b)}{(src2)(r2a)(r2b)}
+
+\end{amSTM}
+
+\bigskip
+
+\begin{amSTM}[etatOrtho barre=horizontal]
+  \stmset{state/width=2.5cm, font=\small}
+
+  \etat[at={(0,0)}]{h1}{Actif}[do=work()]
+  \etat[right=2.5cm of h1]{h2}{Veille}[do=sleep()]
+  \source[left=1.5cm of h1]{srch}
+  \transition{srch.east}{h1.west}[]
+  \transition{h1.east}{h2.west}[event=idle]
+
+  \etat[below=1cm of h1, xshift=1.5cm]{h3}{Alarme}[entry=alert()]
+
+  \etatOrtho[barre=horizontal]{N}{Système}{(srch)(h1)(h2)}{(h3)}
+
+\end{amSTM}
+
+\end{document}

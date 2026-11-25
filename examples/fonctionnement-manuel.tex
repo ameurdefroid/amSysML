@@ -1,0 +1,43 @@
+% Exemple : robot Ruboglass -- fonctionnement manuel -- transcription de ROB_stm18Corr.png
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amSTM}[fonctionnement manuel]
+  \stmset{state/width=3.5cm, font=\footnotesize}
+
+  % Etat central
+  \etat[at={(0,0)}]{centre}{Attente}[populate=2]
+
+  % 4 etats peripheriques
+  \etat[above left=2cm and 2.5cm of centre]{dhaut}{Déplacement haut}[do=M()]
+  \etat[above right=2cm and 2.5cm of centre]{rgauche}{Rotation gauche}[do=RG()]
+  \etat[below left=2cm and 2.5cm of centre]{dbas}{Déplacement bas}[do=D()]
+  \etat[below right=2cm and 2.5cm of centre]{rdroite}{rotation droite}[do=RD()]
+
+  % Source au-dessus du centre
+  \source[above=1.5cm of centre]{sinit}
+
+  % Composite englobant tout
+  \composite{P}{deplacements : fonctionnement manuel}{(sinit)(dhaut)(rgauche)(dbas)(rdroite)(centre)}
+
+  % Transitions
+  \transition[style=straight]{sinit.south}{centre.north}[]
+
+  % centre <-> rotation gauche
+  \transition[style=angle, anglekind=vh]{$(centre.north west)!0.7!(centre.north east)$}{rgauche.west}[event={when(sg=1)}]
+  \transition[style=angle, anglekind=vh, mirror=true]{rgauche.south}{$(centre.north east)!0.3!(centre.south east)$}[event={when(/sg+ph+pb)}]
+
+  % centre <-> deplacement haut
+  \transition[style=angle, anglekind=vh]{$(centre.north west)!0.3!(centre.north east)$}{dhaut.east}[event={when(sh=1)}]
+  \transition[style=angle, anglekind=vh]{dhaut.south}{$(centre.north west)!0.3!(centre.south west)$}[event={when(sh=0 or pb=1 or ph=1)}]
+
+  % centre <-> rotation droite
+  \transition[style=angle, anglekind=vh]{$(centre.south west)!0.7!(centre.south east)$}{rdroite.west}[event={when(sd=1)}]
+  \transition[style=angle, anglekind=vh]{rdroite.north}{$(centre.south east)!0.3!(centre.north east)$}[event={when(sd=0 or pb=1 or ph=1)}]
+
+  % centre <-> deplacement bas
+  \transition[style=angle, anglekind=vh, mirror=true]{$(centre.south west)!0.3!(centre.south east)$}{dbas.east}[event={when(sb=1)}]
+  \transition[style=angle, anglekind=vh, mirror=true]{dbas.north}{$(centre.south west)!0.3!(centre.north west)$}[event={when(sb=0 or pb=1 or ph=1)}]
+
+\end{amSTM}
+\end{document}

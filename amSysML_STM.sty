@@ -1,0 +1,854 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{amSysML_STM}[2026/11/24 v0.1.0 Diagrammes d'etats-transitions SysML (stm)]
+
+\RequirePackage{tikz}
+\RequirePackage{xparse}
+\RequirePackage{etoolbox}
+\usetikzlibrary{positioning,calc,arrows.meta,shapes.multipart,shapes.geometric,fit,backgrounds}
+
+% =========================
+% COULEURS
+% =========================
+\definecolor{stmTitleBg}{RGB}{210,170,40}
+\definecolor{stmBodyBg}{RGB}{255,245,200}
+
+% Aliases pour < et > utilisables dans guard/event/action même avec babel french
+% Usage : guard={C\stmlt 35}  ou  guard={x\stmgt 0}
+\newcommand{\stmlt}{$<$}%
+\newcommand{\stmgt}{$>$}%
+
+
+% =========================
+% DICTIONNAIRE /stm
+% Toutes les valeurs par defaut du package sont ici.
+% Utiliser \stmset{cle=val} pour les modifier globalement.
+% =========================
+\pgfkeys{
+  /stm/.cd,
+  % ── etat ──────────────────────────────────────────
+  state/width/.initial    = 6cm,
+  state/entry/.initial    = ,
+  state/do/.initial       = ,
+  state/exit/.initial     = ,
+  state/populate/.initial = 0,
+  state/font/.initial     = ,
+  % ── transition ────────────────────────────────────
+  % style     : straight | postit | curve | orthogonal | angle
+  % orthstart : orthogonal seul. h = escalier H-V-H (defaut), v = V-H-V
+  % detour    : orthogonal seul. Sort la source de <dim> selon orthstart
+  %             avant de router (retour route hors du diagramme, ex. -1.2cm)
+  % anglekind : angle seul. hv = -| (H puis V), vh = |- (V puis H)
+  % loopdir/loopsize : boucle (transition d'un etat sur lui-meme)
+  % mirror    : place le label de l'autre cote du chemin (swap)
+  % labelseg  : segment porteur du label. 1 = premier, 3 = dernier,
+  %             auto/autre = median (ou le plus long pour style=angle)
+  % labelpos  : fraction 0..1 du label le long de son segment
+  %             (0 = cote source, 1 = cote cible, 0.5 = midway)
+  % font      : police des labels de transition (ex. \ttfamily)
+  transition/event/.initial     = ,
+  transition/guard/.code        = {\def\stmGuard{#1}},
+  transition/action/.code       = {\def\stmAction{#1}},
+  transition/style/.initial     = straight,
+  transition/loopdir/.initial   = above,
+  transition/loopsize/.initial  = 1cm,
+  transition/orthstart/.initial = h,
+  transition/anglekind/.initial = hv,
+  transition/mirror/.initial    = false,
+  transition/font/.initial = ,
+  transition/detour/.initial    = ,
+  transition/labelseg/.initial  = auto,
+  transition/labelpos/.initial  = 0.5,
+  % ── diagramme ─────────────────────────────────────
+  diagram/margin/.initial = 5mm,
+  diagram/font/.initial   = ,
+  % ── raccourci global ──────────────────────────────
+  font/.code = {\pgfkeys{/stm/.cd, state/font=#1, transition/font=#1, diagram/font=#1}},
+  % ── fork/join ─────────────────────────────────────
+  fork/hauteur-vertical/.initial   = 3cm,
+  fork/largeur-vertical/.initial   = 1.5mm,
+  fork/hauteur-horizontal/.initial = 1.5mm,
+  fork/largeur-horizontal/.initial = 3cm,
+  % ── choice (pseudo-état losange) ──────────────────
+  choice/hauteur-vertical/.initial   = 1.2cm,
+  choice/largeur-vertical/.initial   = 0.8cm,
+  choice/hauteur-horizontal/.initial = 0.8cm,
+  choice/largeur-horizontal/.initial = 1.2cm,
+  % ── pseudo-états ──────────────────────────────────
+  source/size/.initial         = 3.5mm,
+  puits/size/.initial          = 5mm,
+  puits/inner-size/.initial    = 3.15mm,
+  junction/size/.initial       = 3.5mm,
+  terminate/size/.initial      = 4.5mm,
+  entrypoint/size/.initial     = 4.5mm,
+  exitpoint/size/.initial      = 5mm,
+  shallowhistory/size/.initial = 6mm,
+  deephistory/size/.initial    = 7mm,
+  % ── composite / etatOrtho ─────────────────────────
+  composite/inner-sep/.initial   = 3mm,
+  etatortho/region-sep/.initial  = 5mm,
+}
+
+
+
+
+% longueurs des titres
+\newlength{\stmTitleHt}\newlength{\stmTitleDp}%
+
+
+% Cles TikZ du package : melangees librement avec les options TikZ standard.
+% Utilisees par \fork/\join (orientation, hauteur, largeur)
+% et par \etatOrtho (barre).
+\tikzset{
+  orientation/.store in = \stmForkOri,   orientation = vertical,
+  hauteur/.store in     = \stmForkH,     hauteur     = ,
+  largeur/.store in     = \stmForkW,     largeur     = ,
+  barre/.store in       = \stmOBarre,    barre       = vertical,
+  width/.store in       = \stmPostitW,   width       = ,
+  symbole/.store in     = \stmCompSym,   symbole     = false,
+}
+
+
+% =========================
+% GLOBAL SETTER
+% =========================
+\newcommand{\stmset}[1]{\pgfkeys{/stm/.cd,#1}}
+
+
+
+% =========================
+% DIAGRAM CONTAINER
+% =========================
+% \begin{amSTM}[<titre>]            -> cartouche = <titre>
+% \begin{amSTM}[<modele>][<nom>]    -> cartouche = stm [<modele>] <nom>
+%                                    (en-tete SysML standard)
+\NewDocumentEnvironment{amSTM}{O{} O{}}{%
+
+  \begin{tikzpicture}
+
+    \def\stmDiagramTitle{#1}
+    \def\stmDiagramName{#2}
+
+    }{%
+
+    % Freeze SW and the inner top-right (content bounding box + margin)
+    \edef\stmmargin{\pgfkeysvalueof{/stm/diagram/margin}}%
+    \coordinate (stmSW) at
+    ($(current bounding box.south west)+(-\stmmargin,-\stmmargin)$);
+    \coordinate (stmInnerNE) at
+    ($(current bounding box.north east)+(\stmmargin,\stmmargin)$);
+
+    % Title node : bord bas pose sur la ligne de contenu+marge, s'etend vers
+    % le haut. On reserve ainsi une bande de la hauteur du titre en haut.
+    \pgfkeysgetvalue{/stm/diagram/font}{\stmDiagramFont}%
+    \node[anchor=south west, font=\bfseries\stmDiagramFont, inner sep=4pt,
+      draw, fill=gray!20, rounded corners]
+    (stmtitle) at (stmSW |- stmInnerNE)
+    {\ifdefempty{\stmDiagramName}{\stmDiagramTitle}{stm [\stmDiagramTitle] \stmDiagramName}};
+
+    % Le bord superieur du cadre remonte jusqu'au haut du titre
+    \coordinate (stmNE) at (stmInnerNE |- stmtitle.north);
+
+    % Frame drawn around the content + the title band
+    \draw[thick, rounded corners] (stmSW) rectangle (stmNE);
+
+  \end{tikzpicture}
+}
+
+
+
+% =========================
+% ETAT
+% =========================
+% Append one activity line to \stmbody (with \\ separator)
+\newcommand{\stmaddline}[1]{%
+  \ifdefempty{\stmbody}{\def\stmbody{#1}}{\appto\stmbody{\\#1}}%
+}
+
+
+% \etat[<node options>]{<name>}{<title>}[<entry/do/exit keys>]
+\NewDocumentCommand{\etat}{O{}mmO{}}{%
+% Lecture des valeurs par defaut depuis le dictionnaire
+\edef\stmwidth{\pgfkeysvalueof{/stm/state/width}}%
+\pgfkeysgetvalue{/stm/state/font}{\stmStateFont}%
+% Override local : si width=... fourni dans #1, il l'emporte
+\tikzset{width=, symbole=false}%
+\tikzset{#1}%
+\ifdefempty{\stmPostitW}{}{\edef\stmwidth{\stmPostitW}}%
+% Sauvegarde de populate (persistant), remet entry/do/exit a vide, parse #4
+\edef\stmpopsaved{\pgfkeysvalueof{/stm/state/populate}}%
+\pgfkeys{/stm/state/.cd, entry=, do=, exit=}%
+\pgfkeys{/stm/state/.cd,#4}%
+% Lecture apres parse (sans \edef pour ne pas expanser les contenus complexes)
+\pgfkeysgetvalue{/stm/state/entry}{\stmEntry}%
+\pgfkeysgetvalue{/stm/state/do}{\stmDo}%
+\pgfkeysgetvalue{/stm/state/exit}{\stmExit}%
+\edef\stmpop{\pgfkeysvalueof{/stm/state/populate}}%
+% Restauration de populate a sa valeur globale
+\pgfkeys{/stm/state/populate=\stmpopsaved}%
+
+% build the body (second compartment)
+\def\stmbody{}%
+\ifdefempty{\stmEntry}{}{\stmaddline{entry / \stmEntry}}%
+\ifdefempty{\stmDo}{}{\stmaddline{do / \stmDo}}%
+\ifdefempty{\stmExit}{}{\stmaddline{exit / \stmExit}}%
+% add \stmpop fictitious (empty) lines on top of the real ones
+\@whilenum\stmpop>0\do{%
+  \ifdefempty{\stmbody}{\def\stmbody{\strut}}{\appto\stmbody{\\\strut}}%
+  \edef\stmpop{\the\numexpr\stmpop-1\relax}%
+}%
+% keep at least one line so the compartment never collapses
+\ifdefempty{\stmbody}{\def\stmbody{\strut}}{}%
+
+\node[
+  draw,
+  thick,
+  rounded corners,
+  align=center,
+  text width=\stmwidth,
+  rectangle split,
+  rectangle split parts=2,
+  font={\stmStateFont},
+  rectangle split part fill={stmTitleBg, stmBodyBg},
+  #1
+] (#2)
+{%
+  \textbf{#3}%
+  \nodepart[align=left]{two}%
+  \stmbody%
+};
+% Symbole composite (deux ellipses reliees) en bas a droite si symbole=true
+\def\stmCompSymTrue{true}%
+\ifx\stmCompSym\stmCompSymTrue
+  \begin{scope}[shift={($(#2.south east)+(-1.25cm,0.3cm)$)}]
+    \draw (0,0) -- (0.75,0);
+    \draw[fill=stmBodyBg] (0,0) ellipse (0.25cm and 0.125cm)
+    (0.75,0) ellipse (0.25cm and 0.125cm);
+  \end{scope}
+\fi
+
+}
+
+
+
+
+
+% =========================
+% TRANSITION
+% =========================
+% Macros utilitaires pour \transition (extraction de noms de nœuds)
+% =========================
+\newif\ifinstring
+\def\instring#1#2{%
+  \instringfalse
+  \def\instringtest{#1}%
+  \expandafter\@instring#2\relax
+}%
+\def\@instring#1#2\relax{%
+  \def\instringchar{#1}%
+  \ifx\instringchar\instringtest
+    \instringtrue
+  \else
+    \ifx\relax#2\relax\else\@instring#2\relax\fi
+  \fi
+}%
+
+% (Des)activation des shorthands < > de babel (guillemets << >> en french).
+% On ne bascule que les caracteres reellement declares shorthand par la
+% langue courante : sinon babel leve une erreur "not a shorthand".
+\newcommand{\stmshorthandsoff}{%
+  \ifdefined\ifbabelshorthand
+    \ifbabelshorthand{<}{\shorthandoff{<}}{}%
+    \ifbabelshorthand{>}{\shorthandoff{>}}{}%
+  \fi}
+\newcommand{\stmshorthandson}{%
+  \ifdefined\ifbabelshorthand
+    \ifbabelshorthand{<}{\shorthandon{<}}{}%
+    \ifbabelshorthand{>}{\shorthandon{>}}{}%
+  \fi}
+
+% =========================
+% \transition[<style opts>]{<from>}{<to>}[<event/guard/action>]
+%   <from>/<to> : noeud.ancre (s1.east) ou expression calc ($(a)!p!(b)$)
+%   1er crochet : style, orthstart, detour, anglekind, mirror,
+%                 labelseg, labelpos, font, loopdir, loopsize
+%   2e  crochet : event, guard, action
+%   Retour route par un cote (une seule fleche) :
+%     style=orthogonal, orthstart=h, detour=-1.2cm
+%     (h + negatif = detour par la gauche ; v = par le bas/haut)
+%   Numerotation des segments : 1 = sortie de source, 2 = median, 3 = arrivee
+% =========================
+\NewDocumentCommand{\transition}{O{} m m O{}}{%
+
+  % Remet les cles par-appel a leur valeur initiale
+  \pgfkeys{/stm/transition/.cd, event=, guard=, action=, detour=, mirror=false, anglekind=, style=straight, loopdir=, orthstart=h, labelseg=auto, labelpos=0.5}%
+  % Desactive les shorthands babel (<>) pour que < et > passent litteralement
+  \stmshorthandsoff
+  % Parse #1 (style/loopdir/...) puis #4 (event/guard/action)
+  \pgfkeys{/stm/transition/.cd,#1}%
+  \pgfkeys{/stm/transition/.cd,#4}%
+  % Lecture depuis le dictionnaire
+  \edef\stmEvent{\pgfkeysvalueof{/stm/transition/event}}%
+  % guard et action stockés par .store in (sans expansion via .store in)
+  \edef\stmStyle{\pgfkeysvalueof{/stm/transition/style}}%
+  \edef\stmLoopDir{\pgfkeysvalueof{/stm/transition/loopdir}}%
+  \edef\stmLoopSize{\pgfkeysvalueof{/stm/transition/loopsize}}%
+  \edef\stmOrthStart{\pgfkeysvalueof{/stm/transition/orthstart}}%
+  \edef\stmAngleKind{\pgfkeysvalueof{/stm/transition/anglekind}}%
+  \edef\stmMirror{\pgfkeysvalueof{/stm/transition/mirror}}%
+  \pgfkeysgetvalue{/stm/transition/font}{\stmLabelFont}%
+  \edef\stmDetour{\pgfkeysvalueof{/stm/transition/detour}}%
+  \edef\stmLabelSeg{\pgfkeysvalueof{/stm/transition/labelseg}}%
+  \edef\stmLabelPos{\pgfkeysvalueof{/stm/transition/labelpos}}%
+
+  % --- Génération automatique du nom du nœud de transition ---
+  % Extraction : gère roff.north -> roff ET $(roff.north)!...$ -> roff
+  % \@removeDot    : "roff.north"             -> "roff"
+  % \@extractAfterParen : "$(roff.north)!..." -> "roff"
+  \def\@removeDot##1.##2\relax{##1}%
+  \def\@extractAfterParen##1(##2.##3\relax{##2}%
+  \edef\stmFromBase{#2}%
+  \edef\stmToBase{#3}%
+  % Test si contient '$' (expression calculée avec coordonnées)
+  \instring{$}{\stmFromBase}%
+  \ifinstring
+    \edef\stmFromBase{\expandafter\@extractAfterParen\stmFromBase\relax}%
+  \else
+    \instring{.}{\stmFromBase}%
+    \ifinstring
+      \edef\stmFromBase{\expandafter\@removeDot\stmFromBase.\relax}%
+    \fi
+  \fi
+  \instring{$}{\stmToBase}%
+  \ifinstring
+    \edef\stmToBase{\expandafter\@extractAfterParen\stmToBase\relax}%
+  \else
+    \instring{.}{\stmToBase}%
+    \ifinstring
+      \edef\stmToBase{\expandafter\@removeDot\stmToBase.\relax}%
+    \fi
+  \fi
+  \xdef\transnodename{trans-\stmFromBase-\stmToBase}%
+
+  % Mirror: swap the label to the other side of the path
+  \def\stmTrue{true}%
+  \def\stmLabelSide{}%
+  \ifx\stmMirror\stmTrue\def\stmLabelSide{swap}\fi
+
+  % label: event [guard] / action, all on a single line
+  \def\stmlabel{}%
+  \ifdefempty{\stmEvent}{}{\edef\stmlabel{\stmEvent}}%
+  \ifdefempty{\stmGuard}{}{%
+    \ifdefempty{\stmlabel}%
+    {\def\stmlabel{[\stmGuard]}}%
+    {\edef\stmlabel{\stmlabel\space[\unexpanded{\stmGuard}]}}%
+  }%
+  \ifdefempty{\stmAction}{}{%
+    \ifdefempty{\stmlabel}%
+    {\def\stmlabel{/ \stmAction}}%
+    {\edef\stmlabel{\stmlabel\space/ \unexpanded{\stmAction}}}%
+  }%
+
+  % Dispatch with \ifx...\fi so the \draw stays in the main token
+  % stream: on-path nodes break when the \draw is captured inside a
+  % braced argument (e.g. \ifstrequal{..}{..}{<draw>}{}).
+  \def\stmStraight{straight}%
+  \def\stmCurve{curve}%
+  \def\stmOrthogonal{orthogonal}%
+  \def\stmLoop{loop}%
+  \def\stmAngle{angle}%
+  \def\stmPostit{postit}%
+
+  % =========================
+  % STRAIGHT
+  % =========================
+  \ifx\stmStyle\stmStraight
+    \draw[->,>=latex, thick]
+    (#2) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (#3);
+  \fi
+
+  % =========================
+  % POSTIT (ligne droite pointillee, sans tete de fleche)
+  % =========================
+  \ifx\stmStyle\stmPostit
+    \draw[dashed, thick]
+    (#2) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (#3);
+  \fi
+
+  % =========================
+  % CURVE (BÉZIER)
+  % =========================
+  \ifx\stmStyle\stmCurve
+    \draw[->,>=latex, thick]
+    (#2) to[bend left=25]
+    node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (#3);
+  \fi
+
+  % =========================
+  % ORTHOGONAL
+  % =========================
+  \ifx\stmStyle\stmOrthogonal
+    \def\stmOrthV{v}%
+    \def\stmEmptyDetour{}%
+    \def\stmSegOne{1}\def\stmSegThree{3}%
+    \ifx\stmDetour\stmEmptyDetour
+      % ----- pas de detour : escalier centre (mid-X ou mid-Y) -----
+      \ifx\stmOrthStart\stmOrthV
+        % vertical first: mid-Y staircase (V-H-V)
+        \ifx\stmLabelSeg\stmSegOne
+          \draw[->,>=latex, thick] let \p1=(#2),\p2=(#3),\n1={(\y1+\y2)/2} in
+          (#2) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (\x1,\n1) -- (\x2,\n1) -- (#3);
+        \else\ifx\stmLabelSeg\stmSegThree
+            \draw[->,>=latex, thick] let \p1=(#2),\p2=(#3),\n1={(\y1+\y2)/2} in
+            (#2) -- (\x1,\n1) -- (\x2,\n1) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (#3);
+          \else
+            \draw[->,>=latex, thick] let \p1=(#2),\p2=(#3),\n1={(\y1+\y2)/2} in
+            (#2) -- (\x1,\n1) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (\x2,\n1) -- (#3);
+          \fi\fi
+      \else
+        % horizontal first: mid-X staircase (H-V-H), default
+        \ifx\stmLabelSeg\stmSegOne
+          \draw[->,>=latex, thick] let \p1=(#2),\p2=(#3),\n1={(\x1+\x2)/2} in
+          (#2) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (\n1,\y1) -- (\n1,\y2) -- (#3);
+        \else\ifx\stmLabelSeg\stmSegThree
+            \draw[->,>=latex, thick] let \p1=(#2),\p2=(#3),\n1={(\x1+\x2)/2} in
+            (#2) -- (\n1,\y1) -- (\n1,\y2) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (#3);
+          \else
+            \draw[->,>=latex, thick] let \p1=(#2),\p2=(#3),\n1={(\x1+\x2)/2} in
+            (#2) -- (\n1,\y1) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (\n1,\y2) -- (#3);
+          \fi\fi
+      \fi
+    \else
+      % ----- detour : on sort de #2 de \stmDetour avant de router -----
+      \ifx\stmOrthStart\stmOrthV
+        \coordinate (stmBv) at ($(#2)+(0,\stmDetour)$);
+        \ifx\stmLabelSeg\stmSegOne
+          \draw[->,>=latex, thick]
+          (#2) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (stmBv) -- (#3 |- stmBv) -- (#3);
+        \else\ifx\stmLabelSeg\stmSegThree
+            \draw[->,>=latex, thick]
+            (#2) -- (stmBv) -- (#3 |- stmBv) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (#3);
+          \else
+            \draw[->,>=latex, thick]
+            (#2) -- (stmBv) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (#3 |- stmBv) -- (#3);
+          \fi\fi
+      \else
+        \coordinate (stmBh) at ($(#2)+(\stmDetour,0)$);
+        \ifx\stmLabelSeg\stmSegOne
+          \draw[->,>=latex, thick]
+          (#2) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (stmBh) -- (stmBh |- #3) -- (#3);
+        \else\ifx\stmLabelSeg\stmSegThree
+            \draw[->,>=latex, thick]
+            (#2) -- (stmBh) -- (stmBh |- #3) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (#3);
+          \else
+            \draw[->,>=latex, thick]
+            (#2) -- (stmBh) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (stmBh |- #3) -- (#3);
+          \fi\fi
+      \fi
+    \fi
+  \fi
+
+  % =========================
+  % ANGLE (angle droit simple)
+  % =========================
+  \ifx\stmStyle\stmAngle
+    \def\stmAngleVH{vh}%
+    \def\stmAngleSegFirst{1}\def\stmAngleSegSecond{2}%
+    % Materialise #2/#3 en coordonnees nommees : indispensable pour que les
+    % coordonnees calculees ($...!p!...$) fonctionnent avec |- et -|.
+    \coordinate (stmAngA) at (#2);
+    \coordinate (stmAngB) at (#3);
+    % Longueurs des deux segments (H = horizontal, V = vertical)
+    \path let \p1=(stmAngA), \p2=(stmAngB) in \pgfextra{%
+      \pgfmathsetlengthmacro\stmSegHtmp{abs(\x2-\x1)}%
+      \pgfmathsetlengthmacro\stmSegVtmp{abs(\y2-\y1)}%
+      \global\let\stmSegH\stmSegHtmp
+      \global\let\stmSegV\stmSegVtmp
+    } (\x1,\y1);
+    \ifx\stmAngleKind\stmAngleVH
+      % vh : vertical (depuis #2) puis horizontal (vers #3)
+      % labelseg=1 -> segment V (premier), labelseg=3 -> segment H (second), sinon -> segment le plus long
+      \def\stmAngleLabelFirst{%
+        \draw[->,>=latex, thick]
+        (stmAngA) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (stmAngA |- stmAngB) -- (stmAngB);}%
+      \def\stmAngleLabelSecond{%
+        \draw[->,>=latex, thick]
+        (stmAngA) -- (stmAngA |- stmAngB) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (stmAngB);}%
+      \ifx\stmLabelSeg\stmAngleSegFirst
+        \stmAngleLabelFirst
+      \else\ifx\stmLabelSeg\stmAngleSegSecond
+        \stmAngleLabelSecond
+      \else
+        \ifdim\stmSegV>\stmSegH \stmAngleLabelFirst \else \stmAngleLabelSecond \fi
+      \fi\fi
+    \else
+      % hv : horizontal (depuis #2) puis vertical (vers #3)
+      % labelseg=1 -> segment H (premier), labelseg=3 -> segment V (second), sinon -> segment le plus long
+      \def\stmAngleLabelFirst{%
+        \draw[->,>=latex, thick]
+        (stmAngA) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (stmAngB |- stmAngA) -- (stmAngB);}%
+      \def\stmAngleLabelSecond{%
+        \draw[->,>=latex, thick]
+        (stmAngA) -- (stmAngB |- stmAngA) -- node[pos=\stmLabelPos, name=\transnodename, auto, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (stmAngB);}%
+      \ifx\stmLabelSeg\stmAngleSegFirst
+        \stmAngleLabelFirst
+      \else\ifx\stmLabelSeg\stmAngleSegSecond
+        \stmAngleLabelSecond
+      \else
+        \ifdim\stmSegH>\stmSegV \stmAngleLabelFirst \else \stmAngleLabelSecond \fi
+      \fi\fi
+    \fi
+  \fi
+
+  % =========================
+  % LOOP (réflexive)
+  % =========================
+  \ifx\stmStyle\stmLoop
+    % Compute out/in angles from loopdir
+    \def\stmDirAbove{above}\def\stmDirBelow{below}%
+    \def\stmDirLeft{left}\def\stmDirRight{right}%
+    \ifx\stmLoopDir\stmDirAbove
+      \def\stmLoopOut{60}\def\stmLoopIn{120}%
+    \else\ifx\stmLoopDir\stmDirBelow
+        \def\stmLoopOut{300}\def\stmLoopIn{240}%
+      \else\ifx\stmLoopDir\stmDirLeft
+          \def\stmLoopOut{210}\def\stmLoopIn{150}%
+        \else
+          \def\stmLoopOut{330}\def\stmLoopIn{30}%
+        \fi\fi\fi
+    \draw[->,>=latex, thick]
+    (#2) to[out=\stmLoopOut, in=\stmLoopIn,
+        looseness=5, min distance=\stmLoopSize]
+    node[name=\transnodename, \stmLoopDir, \stmLabelSide, align=center, font=\stmLabelFont]{\stmlabel} (#3);
+  \fi
+  % Reactiver les shorthands babel
+  \stmshorthandson
+
+}
+
+
+
+% =========================
+% PSEUDO-ÉTATS (initial / final)
+% =========================
+
+% \source[<node options>]{<name>}
+% État initial : disque noir plein.
+\NewDocumentCommand{\source}{O{} m}{%
+  \edef\stmSourceSize{\pgfkeysvalueof{/stm/source/size}}%
+  \node[fill=black, circle, inner sep=0pt, minimum size=\stmSourceSize, #1] (#2){};
+}
+
+% \puits[<node options>]{<name>}
+% État final : grand cercle + petit disque noir plein au centre.
+\NewDocumentCommand{\puits}{O{} m}{%
+  \edef\stmPuitsSize{\pgfkeysvalueof{/stm/puits/size}}%
+  \edef\stmPuitsInner{\pgfkeysvalueof{/stm/puits/inner-size}}%
+  \node[draw, thick, circle, inner sep=0pt, minimum size=\stmPuitsSize, #1] (#2){};
+  \node[fill=black, circle, inner sep=0pt, minimum size=\stmPuitsInner, anchor=center] at (#2.center){};
+}
+
+% \shallowhistory[<node options>]{<name>}
+% Historique superficiel : cercle avec H (mémorise le dernier sous-état).
+\NewDocumentCommand{\shallowhistory}{O{} m}{%
+  \edef\stmSHSize{\pgfkeysvalueof{/stm/shallowhistory/size}}%
+  \pgfkeysgetvalue{/stm/diagram/font}{\stmDiagramFont}%
+  \node[draw, thick, circle, inner sep=0pt, minimum size=\stmSHSize, font=\bfseries\stmDiagramFont, #1] (#2){H};
+}
+
+% \deephistory[<node options>]{<name>}
+% Historique profond : cercle avec H* (mémorise récursivement tous les sous-niveaux).
+\NewDocumentCommand{\deephistory}{O{} m}{%
+  \edef\stmDHSize{\pgfkeysvalueof{/stm/deephistory/size}}%
+  \pgfkeysgetvalue{/stm/diagram/font}{\stmDiagramFont}%
+  \node[draw, thick, circle, inner sep=0pt, minimum size=\stmDHSize, font=\bfseries\stmDiagramFont, #1] (#2){H*};
+}
+
+% \entrypoint[<node options>]{<name>}
+% Point d'entrée : cercle vide (entrée vers autre diagramme).
+\NewDocumentCommand{\entrypoint}{O{} m}{%
+  \edef\stmEPSize{\pgfkeysvalueof{/stm/entrypoint/size}}%
+  \node[draw, thick, circle, inner sep=0pt, minimum size=\stmEPSize, fill=white, #1] (#2){};
+}
+
+% Style pour croix dans cercle (exit point)
+\tikzset{stmcross/.style={
+      path picture={
+          \draw[black, thick]
+          (path picture bounding box.south west) -- (path picture bounding box.north east)
+          (path picture bounding box.south east) -- (path picture bounding box.north west);
+        }
+    }}
+
+% \exitpoint[<node options>]{<name>}
+% Point de sortie : cercle avec croix à 45° (lignes).
+\NewDocumentCommand{\exitpoint}{O{} m}{%
+  \edef\stmXPSize{\pgfkeysvalueof{/stm/exitpoint/size}}%
+  \node[draw, thick, circle, inner sep=0pt, minimum size=\stmXPSize, fill=white, stmcross, #1] (#2){};
+}
+
+% \terminate[<node options>]{<name>}
+% Terminate : croix à 45° sans cercle (lignes).
+\NewDocumentCommand{\terminate}{O{} m}{%
+  \edef\stmTermSize{\pgfkeysvalueof{/stm/terminate/size}}%
+  \node[stmcross, inner sep=0pt, minimum size=\stmTermSize, #1] (#2){};
+}
+
+% \junction[<node options>]{<name>}
+% Jonction : point de fusion conditionnelle (cercle plein, comme état initial).
+\NewDocumentCommand{\junction}{O{} m}{%
+  \edef\stmJuncSize{\pgfkeysvalueof{/stm/junction/size}}%
+  \node[fill=black, circle, inner sep=0pt, minimum size=\stmJuncSize, #1] (#2){};
+}
+
+
+% \fork[<node options>]{<name>}
+% Fork : barre noire horizontale ou verticale.
+\NewDocumentCommand{\fork}{O{} m}{%
+  % Reinitialise les cles TikZ avant de parser #1
+  \tikzset{orientation=vertical, hauteur=, largeur=}%
+  \tikzset{#1}%
+  % Defauts selon orientation (seulement si non fournis)
+  \def\stmForkOriH{horizontal}%
+  \def\stmForkEmpty{}%
+  \ifx\stmForkOri\stmForkOriH
+    \ifx\stmForkH\stmForkEmpty \edef\stmForkH{\pgfkeysvalueof{/stm/fork/hauteur-horizontal}}\fi
+    \ifx\stmForkW\stmForkEmpty \edef\stmForkW{\pgfkeysvalueof{/stm/fork/largeur-horizontal}}\fi
+  \else
+    \ifx\stmForkH\stmForkEmpty \edef\stmForkH{\pgfkeysvalueof{/stm/fork/hauteur-vertical}}\fi
+    \ifx\stmForkW\stmForkEmpty \edef\stmForkW{\pgfkeysvalueof{/stm/fork/largeur-vertical}}\fi
+  \fi
+  \node[fill=black, inner sep=0pt,
+    minimum height=\stmForkH, minimum width=\stmForkW, #1] (#2){};
+}
+
+
+\NewDocumentCommand{\join}{O{} m}{\fork[#1]{#2}}
+
+
+% \choice[<options>]{<name>}
+% Pseudo-état choix : losange (diamond) pour branches conditionnelles.
+% Mêmes keywords que fork/join : orientation, hauteur, largeur.
+\NewDocumentCommand{\choice}{O{} m}{%
+  % Reinitialise les cles TikZ avant de parser #1
+  \tikzset{orientation=vertical, hauteur=, largeur=}%
+  \tikzset{#1}%
+  % Defauts selon orientation (seulement si non fournis)
+  \def\stmChoiceOriH{horizontal}%
+  \def\stmChoiceEmpty{}%
+  \ifx\stmForkOri\stmChoiceOriH
+    \ifx\stmForkH\stmChoiceEmpty \edef\stmForkH{\pgfkeysvalueof{/stm/choice/hauteur-horizontal}}\fi
+    \ifx\stmForkW\stmChoiceEmpty \edef\stmForkW{\pgfkeysvalueof{/stm/choice/largeur-horizontal}}\fi
+  \else
+    \ifx\stmForkH\stmChoiceEmpty \edef\stmForkH{\pgfkeysvalueof{/stm/choice/hauteur-vertical}}\fi
+    \ifx\stmForkW\stmChoiceEmpty \edef\stmForkW{\pgfkeysvalueof{/stm/choice/largeur-vertical}}\fi
+  \fi
+  \node[draw, thick, fill=white, diamond, inner sep=0pt,
+    minimum height=\stmForkH, minimum width=\stmForkW, #1] (#2) {};
+}
+
+
+
+
+
+
+% =========================
+% ÉTAT COMPOSITE (lib fit)
+% =========================
+% \composite[<node opts>]{<name>}{<title>}{<membres>}
+% Les sous-états doivent être déclarés AVANT. <membres> est une liste
+% de nœuds au format fit, ex. (att)(ext)(rot). La frontière est tracée
+% sur la couche background ; les transitions niveau 0 ↔ -1 marchent
+% automatiquement (même tikzpicture).
+\NewDocumentCommand{\composite}{O{} m m m}{%
+  % Reinitialise la cle symbole puis parse #1 pour la recuperer
+  \tikzset{symbole=false}%
+  \tikzset{#1}%
+  \edef\stmCompSep{\pgfkeysvalueof{/stm/composite/inner-sep}}%
+  \pgfkeysgetvalue{/stm/diagram/font}{\stmDiagramFont}%
+  % Mesure de la hauteur du titre en LaTeX pur (sans noeud TikZ visible)
+  \settoheight{\stmTitleHt}{\bfseries\stmDiagramFont #3}%
+  \settodepth{\stmTitleDp}{\bfseries\stmDiagramFont #3}%
+  \pgfmathsetlengthmacro\stmTitleH{\stmTitleHt+\stmTitleDp+6pt}% 6pt = 2x inner sep=3pt
+  % Passe 1 : bord du contenu (overlay pour ne pas affecter la bbox)
+  \node[draw=none, inner sep=\stmCompSep, fit=#4, overlay] (#2-bb) {};
+  % Fantome au nord : decale de la hauteur du titre
+  \path (#2-bb.north) ++(0, \stmTitleH) coordinate (#2-top-anchor);
+  % Frontiere finale
+  \begin{scope}[on background layer]
+    \node[draw, thick, rounded corners, fill=stmBodyBg!35,
+      inner sep=\stmCompSep, fit=#4(#2-top-anchor), #1] (#2) {};
+  \end{scope}
+  % Titre pose sur le bord nord
+  \node[anchor=north west, font=\bfseries\stmDiagramFont, inner sep=3pt,
+    draw, thick, fill=stmTitleBg, rounded corners]
+  at (#2.north west) {#3};
+  % Symbole composite (deux ellipses reliees) en bas a droite si symbole=true
+  \def\stmCompSymTrue{true}%
+  \ifx\stmCompSym\stmCompSymTrue
+    \begin{scope}[shift={($(#2.south east)+(-1.25cm,0.3cm)$)}]
+      \draw (0,0) -- (0.75,0);
+      \draw[fill=white] (0,0) ellipse (0.25cm and 0.125cm)
+      (0.75,0) ellipse (0.25cm and 0.125cm);
+    \end{scope}
+  \fi
+}
+
+
+
+
+
+
+
+
+
+% =========================
+% ÉTAT ORTHOGONAL (régions concurrentes)
+% =========================
+% \etatOrtho[barre=vertical|horizontal, <node opts>]{nom}{titre}{fit1}{fit2}
+%   barre=vertical  (defaut) : barre verticale, regions cote a cote
+%   barre=horizontal          : barre horizontale, regions l'une sur l'autre
+% Les sous-etats membres doivent etre declares AVANT, comme pour \composite.
+% fit1 / fit2 : listes de noeuds au format fit, ex. (s1)(s2)
+\NewDocumentCommand{\etatOrtho}{O{} m m m m}{%
+  \tikzset{barre=vertical}%
+  \tikzset{#1}%
+  \def\stmOVert{vertical}%
+  % --- Passe 1 : mesure des deux regions (invisible, sur background) ---
+  \edef\stmORegSep{\pgfkeysvalueof{/stm/etatortho/region-sep}}%
+  \begin{scope}[on background layer]
+    \node[draw=none, inner sep=\stmORegSep, fit=#4] (#2-a) {};
+    \node[draw=none, inner sep=\stmORegSep, fit=#5] (#2-b) {};
+  \end{scope}
+  % Coins persistants des deux regions (survivent a la redefinition de #2-a/#2-b)
+  \coordinate (#2-aNE) at (#2-a.north east);
+  \coordinate (#2-aSW) at (#2-a.south west);
+  \coordinate (#2-bNE) at (#2-b.north east);
+  \coordinate (#2-bSW) at (#2-b.south west);
+  % --- Passe 2 : regions alignees sur un bord commun ---
+  % barre horizontale : meme bord OUEST + meme LARGEUR
+  % barre verticale   : meme bord NORD  + meme HAUTEUR
+  \begin{scope}[on background layer]
+    \ifx\stmOBarre\stmOVert
+      % Hauteur commune, bord nord commun (le plus haut)
+      \path let \p1=(#2-aNE), \p2=(#2-aSW), \p3=(#2-bNE), \p4=(#2-bSW) in
+        \pgfextra{%
+          \pgfmathsetlengthmacro\stmOHmax{max(\y1-\y2, \y3-\y4)}%
+          \pgfmathsetlengthmacro\stmONorth{max(\y1, \y3)}%
+          \pgfmathsetlengthmacro\stmOSouth{max(\y1, \y3)-max(\y1-\y2, \y3-\y4)}%
+          \global\let\stmONorth\stmONorth \global\let\stmOSouth\stmOSouth};
+      \node[draw=none, fill=stmBodyBg!20, inner sep=0pt,
+        fit={(#2-aSW |- 0,\stmOSouth)(#2-aNE |- 0,\stmONorth)}] (#2-a) {};
+      \node[draw=none, fill=stmBodyBg!20, inner sep=0pt,
+        fit={(#2-bSW |- 0,\stmOSouth)(#2-bNE |- 0,\stmONorth)}] (#2-b) {};
+    \else
+      % Largeur commune, bord ouest commun (le plus a gauche)
+      \path let \p1=(#2-aNE), \p2=(#2-aSW), \p3=(#2-bNE), \p4=(#2-bSW) in
+        \pgfextra{%
+          \pgfmathsetlengthmacro\stmOWmax{max(\x1-\x2, \x3-\x4)}%
+          \pgfmathsetlengthmacro\stmOWest{min(\x2, \x4)}%
+          \pgfmathsetlengthmacro\stmOEast{min(\x2, \x4)+max(\x1-\x2, \x3-\x4)}%
+          \global\let\stmOWest\stmOWest \global\let\stmOEast\stmOEast};
+      \node[draw=none, fill=stmBodyBg!20, inner sep=0pt,
+        fit={(\stmOWest,0 |- #2-aSW)(\stmOEast,0 |- #2-aNE)}] (#2-a) {};
+      \node[draw=none, fill=stmBodyBg!20, inner sep=0pt,
+        fit={(\stmOWest,0 |- #2-bSW)(\stmOEast,0 |- #2-bNE)}] (#2-b) {};
+    \fi
+  \end{scope}
+  % --- Mesure de la hauteur du titre (noeud invisible) ---
+  \pgfkeysgetvalue{/stm/diagram/font}{\stmDiagramFont}%
+  \node[anchor=north west, font=\bfseries\stmDiagramFont, inner sep=3pt,
+    draw=none, fill=none, opacity=0]
+  (#2-title-measure) at (0,0) {#3};
+  \path let \p1=(#2-title-measure.north), \p2=(#2-title-measure.south) in
+  \pgfextra{\pgfmathsetlengthmacro\stmOTitleSep{abs(\y1-\y2)}%
+    \global\let\stmOTitleSep\stmOTitleSep};
+  % --- Noeud fantome : pousse uniquement le bord nord de la frontiere ---
+  % #2-a est toujours la region "haute" (haut pour barre=horizontal,
+  % gauche pour barre=vertical — on prend le max des deux norths).
+  \path let \p1=(#2-a.north), \p2=(#2-b.north),
+  \n1={max(\y1,\y2)} in
+  coordinate (#2-top-anchor) at (0.5*\x1+0.5*\x2, \n1+\stmOTitleSep);
+  % Frontière englobante : inner sep=0 + fantome force uniquement le bord haut
+  \begin{scope}[on background layer]
+    \node[draw, thick, rounded corners, fill=stmBodyBg!35,
+      inner sep=0mm, fit=(#2-a)(#2-b)(#2-top-anchor)] (#2) {};
+  \end{scope}
+  % --- Séparateur pointillé au milieu des deux régions ---
+  \ifx\stmOBarre\stmOVert
+    \coordinate (#2-sep) at ($( #2-a.east)!0.5!(#2-b.west)$);
+    \draw[dashed, thick]
+    (#2-sep |- #2.north) -- (#2-sep |- #2.south);
+  \else
+    \coordinate (#2-sep) at ($(#2-a.south)!0.5!(#2-b.north)$);
+    \draw[dashed, thick]
+    (#2.west |- #2-sep) -- (#2.east |- #2-sep);
+  \fi
+  % --- Titre : pose a l'interieur de la frontiere, bandeau haut ---
+  \node[anchor=north west, font=\bfseries\stmDiagramFont, inner sep=3pt,
+    draw, thick, fill=stmTitleBg, rounded corners]
+  at (#2.north west) {#3};
+}
+
+
+
+
+
+
+
+
+
+% Commande post-it avec coin replié
+
+\NewDocumentCommand{\postit}{O{} m m}{%
+  % Reinitialise la cle width puis parse #1 pour la recuperer
+  \tikzset{width=}%
+  \tikzset{#1}%
+  \pgfkeysgetvalue{/stm/diagram/font}{\stmDiagramFont}%
+  \def\stmPostitEmpty{}%
+  \ifx\stmPostitW\stmPostitEmpty
+    \node[
+      fill=yellow!50,
+      draw=yellow!40!black,
+      inner sep=8pt,
+      align=left,
+      font=\stmDiagramFont,
+      #1
+    ] (#2) {#3};
+  \else
+    \node[
+      fill=yellow!50,
+      draw=yellow!40!black,
+      inner sep=8pt,
+      align=left,
+      font=\stmDiagramFont,
+      text width=\stmPostitW,
+      #1
+    ] (#2) {#3};
+  \fi
+
+  \pgfmathsetmacro{\stmPostitOffset}{10pt}
+  % Triangle retiré du post-it
+  \fill[white]([xshift=-\stmPostitOffset]#2.north east)    --
+  ([yshift=-\stmPostitOffset]#2.north east)  --
+  (#2.north east) -- cycle;
+
+  % Rabat replié
+  \fill[yellow!30]([xshift=-\stmPostitOffset]#2.north east)  --
+  ([xshift=-\stmPostitOffset,yshift=-\stmPostitOffset]#2.north east)  --
+  ([yshift=-\stmPostitOffset]#2.north east) -- cycle;
+
+  % Contour du rabat
+  \draw[yellow!40!black]([xshift=-\stmPostitOffset]#2.north east) --
+  ([yshift=-\stmPostitOffset]#2.north east) --
+  ([xshift=-\stmPostitOffset,yshift=-\stmPostitOffset]#2.north east) -- cycle;
+
+  % Ligne de pli
+  \draw[yellow!40!black]
+  ([xshift=-\stmPostitOffset]#2.north east)  --  ([yshift=-\stmPostitOffset]#2.north east);
+}
+
+
+
+
+
+\endinput

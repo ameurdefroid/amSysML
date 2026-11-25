@@ -1,0 +1,88 @@
+% Test : pseudo-etats
+%  \source \puits \junction \terminate \entrypoint \exitpoint
+%  \shallowhistory \deephistory \fork \join \choice
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\begin{amSTM}[Pseudo-etats]
+  \stmset{state/width=2.5cm, font=\small}
+
+  % Ligne 1 : source -> etat -> junction -> puits
+  \source[at={(0,0)}]{src}
+  \etat[right=2cm of src]{e1}{État 1}[]
+  \junction[right=2cm of e1]{j}
+  \puits[right=2cm of j]{p}
+
+  \transition{src}{e1}[]
+  \transition{e1}{j}[guard={cond}]
+  \transition{j}{p}[]
+
+  % Ligne 2 : entrypoint / exitpoint / terminate
+  \entrypoint[below=2cm of src]{ep}
+  \etat[right=2cm of ep]{e2}{État 2}[]
+  \exitpoint[right=2cm of e2]{xp}
+  \terminate[right=2cm of xp]{t}
+
+  \transition{ep}{e2}[]
+  \transition{e2}{xp}[]
+  \transition{e2}{t}[event=abort]
+
+  % Ligne 3 : histories
+  \shallowhistory[below=2cm of ep]{sh}
+  \deephistory[right=2cm of sh]{dh}
+  \etat[right=2cm of dh]{e3}{État 3}[]
+
+  \transition{sh}{dh}[]
+  \transition{dh}{e3}[]
+
+  % Ligne 4 : choice + gardes exclusives
+  \etat[below=2cm of sh]{e4}{Prêt}[]
+  \choice[right=2cm of e4, orientation=vertical]{ch}
+  \etat[above right=1cm and 2cm of ch]{c1}{Choix A}[]
+  \etat[below right=1cm and 2cm of ch]{c2}{Choix B}[]
+
+  \transition{e4}{ch}[]
+  \transition{ch.north}{c1.west}[guard={$x>0$}]
+  \transition{ch.south}{c2.west}[guard={else}]
+
+\end{amSTM}
+
+\bigskip
+
+\begin{amSTM}[fork / join]
+  \stmset{state/width=2.5cm, font=\small}
+
+  \source[at={(0,0)}]{s}
+  \fork[below=1.5cm of s, orientation=horizontal]{fk}
+  \etat[below left=1.5cm and 1.5cm of fk]{gA}{GA}[do=a()]
+  \etat[below right=1.5cm and 1.5cm of fk]{dA}{DA}[do=b()]
+  \join[below=2cm of $(gA.south)!0.5!(dA.south)$, orientation=horizontal]{jn}
+  \puits[below=1cm of jn]{p}
+
+  \transition{s.south}{fk.north}[]
+  \transition{fk.west}{gA.north}[]
+  \transition{fk.east}{dA.north}[]
+  \transition{gA.south}{jn.west}[]
+  \transition{dA.south}{jn.east}[]
+  \transition{jn.south}{p.north}[]
+
+  % fork/join verticaux (dimensions dediees dans /stm/fork)
+  \source[right=7cm of s]{s2}
+  \fork[right=1.5cm of s2, orientation=vertical]{fkv}
+  \etat[above right=1cm and 1.5cm of fkv]{hA}{HA}[do=c()]
+  \etat[below right=1cm and 1.5cm of fkv]{bA}{BA}[do=d()]
+  \join[orientation=vertical, right=2.5cm of fkv]{jnv}
+  \puits[right=1cm of jnv]{p2}
+
+  \transition{s2}{fkv}[]
+  \transition{$(fkv.north east)!0.2!(fkv.south east)$}{hA.west}[]
+  \transition{$(fkv.north east)!0.8!(fkv.south east)$}{bA.west}[]
+  \transition{hA.east}{$(jnv.south west)!0.8!(jnv.north west)$}[]
+  \transition{bA.east}{$(jnv.south west)!0.2!(jnv.north west)$}[]
+  \transition{jnv}{p2}[]
+
+\end{amSTM}
+
+\end{document}

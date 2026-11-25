@@ -1,0 +1,60 @@
+% Exemple : robot Ruboglass -- fonctionnement automatique -- transcription de ROB_stmFoncAuto.png
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amSTM}[fonctionnement auto]
+  \stmset{state/width=3.5cm,font=\footnotesize}
+
+  \source[at={(0,0)}]{sinit}
+
+  % Colonne gauche : init puis traj
+  \etat[left=1cm of sinit]{init}{initialisation compteur}[entry={C:=0}]
+  \etat[below=1.5cm of init]{traj}{changement de trajectoire}[do=R()]
+
+  % Ligne horizontale depuis traj
+  \etat[right=3.5cm of traj]{deplj}{deplacement le long du joint}[do=M()]
+  \etat[right=2.5cm of deplj]{sortie}{sortie de l'outil}[entry={L:=1}]
+
+  % Etat orthogonal "deplacement et nettoyage"
+  \etat[below=3.5cm of sortie]{dlent}{deplacement lent}[do=D\_lent()]
+  \etat[below=1cm of dlent]{nett}{nettoyage}[exit={L:=0}]
+
+  \source[left=0.8cm of dlent]{sA}
+  \puits[right=0.8cm of dlent]{pA}
+  \source[left=0.8cm of nett]{sB}
+  \puits[right=0.8cm of nett]{pB}
+
+  \etatOrtho[barre=horizontal]{ortho}{deplacement et nettoyage}{(sA)(dlent)(pA)}{(sB)(nett)(pB)}
+
+  % Etat final (sous ortho)
+  \coordinate (tmpUn) at ($(ortho.north west)!0.7!(ortho.south west)$);
+  \puits[left=4cm of tmpUn]{sfin}
+
+  % Etat attente (sous traj)
+  \etat[below=2cm of traj]{att}{attente}[]
+
+  % Transitions sequentielles
+  \transition[style=straight]{sinit}{init.east}[]
+  \transition[style=straight]{init.south}{traj.north}[guard={$\overline{\mathrm{pg}}$}]
+  \transition[style=straight]{traj.east}{deplj.west}[event={when(pg=1 or pd=1)}]
+  \transition[style=straight]{deplj.east}{sortie.west}[event={when(ph=1)}]
+  \transition[style=straight]{sortie.south}{sortie.south|-ortho.north}[event={when(ob=1)}]
+
+  % Transitions internes a l'etat orthogonal
+  \transition[style=straight]{sA.east}{dlent.west}[]
+  \transition[style=straight]{dlent.east}{pA.west}[]
+  \transition[style=straight]{sB.east}{nett.west}[]
+  \transition[style=straight]{nett.east}{pB.west}[]
+
+  % ortho -> sfin : pb [C=35]
+  \transition[style=straight]{tmpUn}{sfin}[event={when(pb=1)},guard={C=35}]
+
+  % ortho -> attente : pb [C<35] / C:=C+1
+  \coordinate (tmpDeux) at ($(ortho.north west)!0.3!(ortho.south west)$);
+  \transition[style=angle, anglekind=hv]{tmpDeux}{att.south}[event={when(pb=1)}, guard={${C}<{35}$}, action={C:=C+1}]
+
+  % attente -> traj : oh
+  \transition[style=straight,mirror=true]{att.north}{traj.south}[event={when(oh=1)}]
+
+\end{amSTM}
+\end{document}

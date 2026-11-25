@@ -1,0 +1,450 @@
+\documentclass[11pt,a4paper]{article}
+
+\input{macros.tex}
+
+\author{Anthony Meurdefroid}
+\title{Aide du package \texttt{amSysML}\\
+       \large Diagrammes d'états-transitions (stm) SysML en Ti\emph{k}Z}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% ================================================================
+\section{Description du package}
+% ================================================================
+
+\subsection{Que fait ce package ?}
+
+\paragraph[Obj]{Objectifs}
+Le package \texttt{amSysML} permet de tracer des \textbf{diagrammes
+d'états-transitions} (state machine diagrams, notés \texttt{stm} dans
+SysML) directement en \LaTeX{} grâce à Ti\emph{k}Z. On code le diagramme :
+états, transitions, pseudo-états, régions orthogonales et annotations
+sont décrits par des commandes simples, avec un placement relatif des
+nœuds (\commandBox{below=2cm of A}, etc.) et des styles de flèches
+variés (droit, courbe, orthogonal, angle, boucle).
+
+\paragraph[Lim]{Limitations}
+Le placement des nœuds reste \emph{manuel} : contrairement à un modeleur
+SysML, rien ne réorganise automatiquement le diagramme. On itère donc
+classiquement «~code -- compile -- corrige~». Les transitions
+empruntent les chemins prédéfinis du package ; les liaisons complexes
+(multi-segments arbitraires) se construisent en chaînant des
+\cs{coordinate} intermédiaires. Seuls les diagrammes \texttt{stm} sont
+couverts à ce jour.
+
+\subsection{Installation}
+
+Le package est composé de deux fichiers :
+\begin{itemize}
+  \item \commandBox{amSysML.sty} : point d'entrée, charge les
+        dépendances puis \commandBox{amSysML\_STM.sty} ;
+  \item \commandBox{amSysML\_STM.sty} : l'ensemble des commandes du
+        diagramme d'états.
+\end{itemize}
+
+Le plus simple est de copier ces deux fichiers dans votre arborescence
+personnelle \texttt{texmf}, par exemple sous
+\commandBox{<texmf>/tex/latex/amPackage/} (MiK\TeX{} :
+\texttt{texmf} = \texttt{\%APPDATA\%\textbackslash MiKTeX\textbackslash texmf}
+en général), puis de rafraîchir la base des noms de fichiers
+(\commandBox{texhash} ou via la console MiK\TeX). À défaut, placez-les
+simplement à côté de votre document \texttt{.tex}.
+
+Chargement du package :
+\begin{lstlisting}[style=stmStyle,numbers=none]
+\usepackage{amSysML}
+\end{lstlisting}
+
+Dépendances chargées automatiquement : \commandBox{tikz} (bibliothèques
+\commandBox{positioning}, \commandBox{calc},
+\commandBox{arrows.meta}, \commandBox{shapes.multipart},
+\commandBox{shapes.geometric}, \commandBox{fit},
+\commandBox{backgrounds}), \commandBox{xparse},
+\commandBox{etoolbox} et \commandBox{siunitx}.
+
+\subsection{Méthodologie}
+
+Pour éviter de passer des heures à ajuster le placement, la stratégie
+suivante fonctionne bien :
+\begin{itemize}
+  \item dessiner le diagramme à la main au préalable, avec les états
+        positionnés sur une grille ;
+  \item déclarer les états et pseudo-états d'abord, du haut vers le bas,
+        en utilisant le placement relatif
+        (\commandBox{below=2cm of A}, \commandBox{right=3cm of B.east}) ;
+  \item ajouter les transitions ensuite : chaque \commandBox{style} a
+        ses clés de réglage (\S\ref{ssec:transitions}) ;
+  \item pour les états composites, déclarer les sous-états
+        \emph{avant} la commande \cs{composite}
+        qui calcule sa frontière à partir des nœuds déjà placés ;
+  \item régler finement avec \commandBox{mirror},
+        \commandBox{labelseg}, \commandBox{labelpos} et
+        \commandBox{detour} si un label chevauche une flèche.
+\end{itemize}
+
+% ================================================================
+\section{Liste des commandes du package}
+% ================================================================
+
+\subsection{L'environnement \texttt{amSTM}}
+
+Tout diagramme se compose dans l'environnement \commandBox{amSTM}, qui
+encapsule un \commandBox{tikzpicture} et trace autour du contenu le
+cadre du diagramme SysML avec son cartouche en haut à gauche.
+
+\begin{commande}{environnement amSTM}
+\begin{amSTM}[<titre>]
+  ...commandes de diagramme...
+\end{amSTM}
+\end{commande}
+
+Le cartouche affiche alors \commandBox{<titre>}. Pour l'en-tête SysML
+normalisé \commandBox{stm [<element de modele>] <nom du diagramme>},
+utiliser le second argument optionnel :
+
+\begin{commande}{environnement amSTM!cartouche SysML}
+\begin{amSTM}[<element de modele>][<nom du diagramme>]
+  ...
+\end{amSTM}
+\end{commande}
+
+Exemple : \codeBox{\begin{amSTM}[Bloc Distributeur][cycle nominal]}
+affiche \commandBox{stm [Bloc Distributeur] cycle nominal}.
+
+\listeParam{%
+{diagram/margin//marge entre le contenu et le cadre (défaut \commandBox{5mm})},%
+{diagram/font//police du cartouche et des pseudo-états historiques}%
+}
+
+\subsection{Configuration globale : \cs{stmset}}
+
+\begin{commande}{stmset}
+\stmset{<famille>/<cle>=<valeur>, ...}
+\end{commande}
+
+Toutes les valeurs par défaut du package vivent dans le dictionnaire
+\commandBox{/stm}. \cs{stmset} les modifie à
+partir du point d'appel : placé dans le préambule ou avant un
+\commandBox{amSTM}, il agit globalement ; placé \emph{dans} un
+\commandBox{amSTM}, son effet est local au diagramme (groupe \TeX{}).
+
+\listeParam{%
+{state/width//largeur du texte des états (défaut \commandBox{6cm})},%
+{state/font//police du corps des états},%
+{state/entry//action par défaut d'entrée},%
+{state/do//activité par défaut},%
+{state/exit//action par défaut de sortie},%
+{state/populate//lignes fictives ajoutées au corps (défaut \commandBox{0})},%
+{transition/font//police des labels de transition},%
+{diagram/margin//marge du cadre},%
+{diagram/font//police du cartouche},%
+{font//raccourci : règle les trois polices à la fois},%
+{composite/inner-sep//marge interne des composites (défaut \commandBox{3mm})},%
+{etatortho/region-sep//séparation des régions orthogonales (défaut \commandBox{5mm})}%
+}
+
+\subsection{Les états : \cs{etat}}
+
+\begin{commande}{etat}
+\etat[<options de noeud>]{<nom>}{<titre>}[<cles>]
+\end{commande}
+
+Trace un état SysML : rectangle arrondi à deux compartiments, le titre
+en gras sur fond \commandBox{stmTitleBg} et le corps (actions) sur fond
+clair. Le corps liste les lignes \commandBox{entry /},
+\commandBox{do /} et \commandBox{exit /}.
+
+\listeParam{%
+{entry//action exécutée à l'entrée de l'état},%
+{do//activité poursuivie tant que l'état est actif},%
+{exit//action exécutée à la sortie},%
+{populate//<n> lignes fictives insérées \emph{avant} les lignes réelles
+  (utile pour réserver de la place)},%
+{width//(option Ti\emph{k}Z, dans le 1\textsuperscript{er} crochet)
+  largeur locale de l'état},%
+{symbole//(option Ti\emph{k}Z) \commandBox{symbole=true} ajoute le symbole
+  d'état composite (deux ellipses reliées) en bas à droite}%
+}
+
+Exemple :
+\begin{lstlisting}[style=stmStyle]
+\etat[below=2cm of att.south]{ext}{Extraction du bois}[
+  entry={C=1},
+  do={MEP=1},
+  exit={MEP=0},
+  populate=1
+]
+\end{lstlisting}
+
+Le \commandBox{<nom>} est le nom du nœud Ti\emph{k}Z : toutes les ancres
+usuelles sont disponibles (\commandBox{ext.north},
+\commandBox{ext.south east}, \commandBox{ext.350}...).
+
+\subsection{Les transitions : \cs{transition}}
+\label{ssec:transitions}
+
+\begin{commande}{transition}
+\transition[<cles de style>]{<depart>}{<arrivee>}[<etiquette>]
+\end{commande}
+
+Trace une transition entre deux points du diagramme. \commandBox{<depart>}
+et \commandBox{<arrivee>} acceptent un nœud ou une ancre
+(\commandBox{s1.east}) \emph{ou} une expression \commandBox{calc}
+(\codeBox{$(s1.east)+(0,0.3cm)$}), ce qui permet les départs
+décalés. Le label, placé automatiquement le long du chemin, suit la
+syntaxe SysML \commandBox{evenement [garde] / action} :
+
+\listeParam{%
+{event//événement déclencheur},%
+{guard//condition logique affichée entre crochets},%
+{action//effet exécuté au franchissement, affiché après \commandBox{/}},%
+{style//type de tracé (voir ci-dessous)},%
+{mirror//\commandBox{true} place le label de l'autre côté du chemin},%
+{font//police locale du label},%
+{labelseg//segment porteur du label : \commandBox{1} sortie de source,
+  \commandBox{3} arrivée, \commandBox{auto} (défaut) = segment médian
+  (ou le plus long pour \commandBox{style=angle})},%
+{labelpos//fraction 0..1 du label le long de son segment
+  (défaut \commandBox{0.5})},%
+{detour//(orthogonal) sort de la source de la dimension donnée selon
+  \commandBox{orthstart} avant de router -- permet un retour par un côté},%
+{orthstart//(orthogonal) \commandBox{h} escalier horizontal-vertical
+  (défaut), \commandBox{v} vertical-horizontal},%
+{anglekind//(angle) \commandBox{hv} = \commandBox{-|} horizontal
+  puis vertical (défaut), \commandBox{vh} = \commandBox{|-}},%
+{loopdir//(loop) direction de la boucle réflexive :
+  \commandBox{above}/\commandBox{below}/\commandBox{left}/\commandBox{right}},%
+{loopsize//(loop) taille de la boucle (défaut \commandBox{1cm})}%
+}
+
+\subsubsection{Les styles de tracé}
+
+\begin{center}
+\includegraphics[width=\linewidth]{figures/fig-styles.pdf}
+\end{center}
+
+\begin{itemize}
+  \item \commandBox{straight} : ligne droite fléchée (défaut) ;
+  \item \commandBox{curve} : courbe de Bézier (\commandBox{bend left=25}) ;
+  \item \commandBox{orthogonal} : escalier centré, ou détourné avec
+        \commandBox{detour} ;
+  \item \commandBox{angle} : un seul angle droit (\commandBox{-|}
+        ou \commandBox{|-} selon \commandBox{anglekind}) ;
+  \item \commandBox{loop} : boucle réflexive autour de l'état ;
+  \item \commandBox{postit} : ligne droite \emph{pointillée sans flèche},
+        réservée aux connecteurs de post-its.
+\end{itemize}
+
+\subsubsection{Retour par un côté (\commandBox{detour})}
+
+Pour une transition qui revient sur la source par l'extérieur (une seule
+flèche routée hors du diagramme), utiliser \commandBox{style=orthogonal}
+avec \commandBox{detour} : la valeur (signée) mesure la sortie de la
+source selon \commandBox{orthstart}.
+
+\begin{lstlisting}[style=stmStyle]
+\transition[style=orthogonal, orthstart=h, detour=-2cm,
+            mirror=true]{s2.west}{s1.west}[event={at (60s)}]
+\end{lstlisting}
+
+avec \commandBox{orthstart=h}, une valeur négative détourne par la
+gauche, positive par la droite ; avec \commandBox{orthstart=v}, par le
+bas ou le haut.
+
+\subsubsection{Nœuds de transition nommés}
+\label{sssec:transnodes}
+
+Chaque \cs{transition} crée un nœud de label
+nommé automatiquement \commandBox{trans-<depart>-<arrivee>}, où les
+arguments sont réduits à leur nom de nœud de base
+(\commandBox{roff.north} donne \commandBox{roff} ; une expression
+\codeBox{$(roff.east)+...$} donne \commandBox{roff}). Ces nœuds
+servent d'ancres pour les post-its et peuvent être inclus dans le
+\commandBox{fit} d'un \cs{composite}
+(\S\ref{ssec:composite}).
+
+\subsection{Les pseudo-états}
+\label{ssec:pseudostates}
+
+Tous les pseudo-états partagent la même signature, où le 1\textsuperscript{er}
+crochet reçoit le placement/options de nœud habituelles :
+
+\begin{commande}{pseudo-etats}
+\source[<options>]{<nom>}   \puits[<options>]{<nom>}
+\junction[<options>]{<nom>} \terminate[<options>]{<nom>}
+\entrypoint[<options>]{<nom>} \exitpoint[<options>]{<nom>}
+\shallowhistory[<options>]{<nom>} \deephistory[<options>]{<nom>}
+\end{commande}
+
+\begin{center}
+\includegraphics[width=0.8\linewidth]{figures/fig-pseudostates.pdf}
+\end{center}
+
+\begin{itemize}
+  \item \cs{source} : état initial (disque noir) ;
+  \item \cs{puits} : état final (double cercle) ;
+  \item \cs{junction} : jonction de fusion/distribution ;
+  \item \cs{terminate} : arrêt du diagramme (croix seule) ;
+  \item \cs{entrypoint} : point d'entrée (cercle vide) ;
+  \item \cs{exitpoint} : point de sortie (cercle croisé) ;
+  \item \cs{shallowhistory} : historique superficiel (cercle \textbf{H}) ;
+  \item \cs{deephistory} : historique profond (cercle \textbf{H*}).
+\end{itemize}
+
+\dims{source}{size=3.5mm}
+\dims{puits}{size=5mm, inner-size=3.15mm}
+\dims{junction}{size=3.5mm}
+\dims{terminate}{size=4.5mm}
+\dims{entrypoint}{size=4.5mm}
+\dims{exitpoint}{size=5mm}
+\dims{shallowhistory}{size=6mm}
+\dims{deephistory}{size=7mm}
+
+\subsubsection{Divergence et convergence : \cs{fork},
+\cs{join}, \cs{choice}}
+
+\begin{commande}{fork/join/choice}
+\fork[<options>]{<nom>}  \join[<options>]{<nom>}
+\choice[<options>]{<nom>}
+\end{commande}
+
+\cs{join} est un alias de \cs{fork} (même glyphe : barre noire).
+\cs{choice} trace le losange de branchement conditionnel.
+
+\listeParam{%
+{orientation//\commandBox{vertical} (défaut : barre verticale) ou
+  \commandBox{horizontal}},%
+{hauteur//dimension longitudinale (vide = valeur /stm par défaut)},%
+{largeur//épaisseur de la barre (ou dimension du losange)}%
+}
+
+\dims{fork vertical}{hauteur=3cm, largeur=1.5mm}
+\dims{fork horizontal}{hauteur=1.5mm, largeur=3cm}
+\dims{choice vertical}{hauteur=1.2cm, largeur=0.8cm}
+\dims{choice horizontal}{hauteur=0.8cm, largeur=1.2cm}
+
+\subsection{États composites : \cs{composite}}
+\label{ssec:composite}
+
+\begin{commande}{composite}
+\composite[<options>]{<nom>}{<titre>}{<liste fit>}
+\end{commande}
+
+Encapsule des sous-états dans une frontière arrondie : la
+\commandBox{<liste fit>} contient les nœuds à englober au format
+\commandBox{(n1)(n2)(n3)}. Les sous-états doivent être déclarés
+\textbf{avant} la commande ; la frontière est tracée sur la couche
+\commandBox{background} et son titre posé sur le bord nord. Les
+transitions entre niveaux (0 $\leftrightarrow$ $-1$) fonctionnent sans
+précaution particulière puisque tout vit dans le même
+\commandBox{tikzpicture}.
+
+\listeParam{%
+{symbole//\commandBox{symbole=true} ajoute le symbole d'état composite
+  en bas à droite},%
+{composite/inner-sep//marge interne globale (défaut \commandBox{3mm})}%
+}
+
+Pour englober aussi les flèches internes, deux méthodes :
+\begin{itemize}
+  \item inclure les nœuds de transition auto-nommés
+        \commandBox{trans-XX-YY} dans la liste fit
+        (\S\ref{sssec:transnodes}) ;
+  \item ou regrouper le contenu dans
+        \codeBox{\begin{scope}[local bounding box=bb]}
+        et passer \commandBox{(bb)} comme unique membre.
+\end{itemize}
+
+\subsection{États orthogonaux : \cs{etatOrtho}}
+\label{ssec:etatOrtho}
+
+\begin{commande}{etatOrtho}
+\etatOrtho[<options>]{<nom>}{<titre>}{<fit region 1>}{<fit region 2>}
+\end{commande}
+
+État composite à deux régions concurrentes, séparées par une ligne
+pointillée. Chaque région est dimensionnée sur sa liste
+\commandBox{fit} ; les régions sont alignées sur un bord commun et le
+séparateur est placé au milieu de l'espace qui les sépare.
+
+\listeParam{%
+{barre//\commandBox{vertical} (défaut) : régions côte à côte,
+  \commandBox{horizontal} : régions empilées},%
+{etatortho/region-sep//espace entre les deux régions
+  (défaut \commandBox{5mm})}%
+}
+
+\subsection{Post-its : \cs{postit}}
+\label{ssec:postit}
+
+\begin{commande}{postit}
+\postit[<options>]{<nom>}{<texte>}
+\transition[style=postit]{<postit>.<ancre>}{<cible>}[]
+\end{commande}
+
+Post-it jaune à coin replié pour annoter le diagramme (remarques de
+cours, légendes). La clé Ti\emph{k}Z \commandBox{width} fixe la largeur
+du texte. On le relie à sa cible -- état, pseudo-état ou nœud
+\commandBox{trans-XX-YY} -- par un connecteur pointillé
+\commandBox{style=postit} sans flèche.
+
+\subsection{Caractères \texttt{<} et \texttt{>} : \cs{stmlt},
+\cs{stmgt}}
+
+Avec \commandBox{babel} en français, \commandBox{<} et \commandBox{>}
+peuvent être actifs. Les alias \cs{stmlt} et
+\cs{stmgt} produisent les signes dans tous les
+contextes, y compris dans \commandBox{guard}, \commandBox{event} et
+\commandBox{action} :
+
+\begin{lstlisting}[style=stmStyle]
+\transition{s2}{s1}[guard={C\stmlt 35}, action={y\stmgt 0}]
+\end{lstlisting}
+
+(\cs{transition} désactive par ailleurs automatiquement les shorthands
+\commandBox{<} et \commandBox{>} lorsqu'ils sont déclarés par la langue
+courante.)
+
+% ================================================================
+\section{Exemples complets}
+% ================================================================
+
+Les sources suivantes sont disponibles dans le dossier
+\commandBox{examples/} du dépôt ; chacune produit un diagramme
+\emph{standalone} compilable tel quel.
+
+\subsection{Sécurité d'alimentation d'une chaudière}
+\exempleDoc{secu-alim}{30}
+
+\subsection{Alimentation en bois}
+\exempleDoc{alim-bois}{54}
+
+\subsection{Balance Halo}
+\exempleDoc{balance-halo}{31}
+
+\subsection{Distributeur de boisson (régions orthogonales)}
+\exempleDoc{distributeur-boisson}{59}
+
+\subsection{Hiérarchisation : la radio}
+\exempleDoc{radio}{58}
+
+\subsection{Fonctionnement automatique (robot)}
+\exempleDoc{fonctionnement-auto}{59}
+
+\subsection{Fonctionnement manuel (robot)}
+\exempleDoc{fonctionnement-manuel}{42}
+
+\subsection{Synthèse annotée}
+\exempleDoc{synthese}{54}
+
+\subsection{Pseudo-états : pour aller plus loin}
+\exempleDoc{pseudo-etats}{89}
+
+\newpage
+\printindex[C]
+
+\end{document}

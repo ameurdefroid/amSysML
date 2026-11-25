@@ -1,0 +1,31 @@
+% Test : \stmset -- redefinition globale des defauts /stm
+%  + \stmlt / \stmgt (alias < et > pour babel french)
+\documentclass{article}
+\usepackage[french]{babel}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\stmset{
+  state/width=3.5cm,
+  diagram/margin=8mm,
+  font=\footnotesize
+}
+
+\begin{amSTM}[stmset global]
+  \source[at={(0,0)}]{s}
+  \etat[right=2cm of s]{e1}{État 1}[do=run()]
+  \puits[right=2cm of e1]{p}
+  \transition{s}{e1}[]
+  \transition{e1}{p}[guard={x\stmlt 35}, action={y\stmgt 0}]
+\end{amSTM}
+
+% Surcharge locale a un seul diagramme
+\begin{amSTM}[stmset local]
+  \stmset{state/width=2cm, font=\tiny}
+  \source[at={(0,0)}]{s}
+  \etat[right=1.5cm of s]{e1}{État}[]
+  \transition{s}{e1}[]
+\end{amSTM}
+
+\end{document}

@@ -1,0 +1,55 @@
+% Exemple : diagramme d'etats complet annote (post-its) -- transcription de co_stmSynthese.png
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amSTM}[Machine à État]
+  \stmset{state/width=2cm, font=\scriptsize}
+
+  % --- Etats ---
+  \etat[at={(0,0)}]{e1}{état 1}[do={activité 1}]
+  \etat[at={(8,-3)}]{e2}{état 2}[entry={action 2}, do={activité 2}]
+  \etat[at={(-2,-5)}, symbole=true]{comp}{: diagramme d'états 2}[populate=2]
+
+  % --- Pseudo-etats ---
+  \source[at={(-2,2)}]{src}
+  \puits[left=3cm of $(e2.north west)!0.7!(e2.south west)$]{fin}
+
+  % --- Transitions ---
+  \transition[style=angle,anglekind=vh, labelseg=1, mirror =true]{src}{$(e1.north west)!0.3!(e1.south west)$}[event={évènement 1}, guard={condition 1}]
+  \transition[style=loop, loopdir=above]{e1.70}{e1.110}[guard={condition 3}]
+  \transition[style=angle, anglekind=hv]{e1.east}{e2.north}[event={évènement 1}, guard={condition 2}, action={effet 1}]
+  \transition[style=angle, anglekind=vh]{comp.north}{$(e1.north west)!0.7!(e1.south west)$}[event={after(30 s)}]
+  \transition[style=angle, anglekind=vh, mirror=true]{e1.250}{$(comp.north east)!0.3!(comp.south east)$}[event={évènement 2}]
+  \transition[style=angle, anglekind=hv]{$(e2.north west)!0.3!(e2.south west)$}{$(e1.south west)!0.7!(e1.south east)$}[]
+  \transition[style=straight]{$(e2.north west)!0.7!(e2.south west)$}{fin.east}[event={when(compteur = n)}]
+
+  % --- Post-its (noms de noeuds de transition trans-XX-YY utilises comme ancres) ---
+  \postit[above left=0.5cm and 0.cm of src, anchor=south, width=2cm]{pDepart}{état de départ}
+  \postit[above right=1.cm and 0.2cm of trans-e1-e1, anchor=center,width=2.5cm]{pReflexive}{transition réflexive}
+  \postit[above= 1cm of trans-e1-e2, width=3cm, anchor=south]{pCondLog}{condition logique de changement d'état associée à l'évènement 1}
+  \postit[above right=1cm and 1cm of trans-e1-e2, width=2.5cm]{pEffet}{l'effet 1 est effectué au franchissement de la transition}
+  \postit[above left=1cm and 0.2cm of trans-comp-e1, anchor=south, width=1.5cm]{pTemporel}{évènement temporel}
+  \postit[below =0.5cm of trans-e1-e2, anchor=north,width=1.5cm]{pTransition}{transition}
+  \postit[below=0.5cm of comp, width=3.5cm]{pComposite}{Etat composite. Le diagramme d'état 2 est décrit ailleurs. Il aurait pu aussi être spécifié à l'intérieur de ce noeud}
+  \postit[below left=2cm and 0.2cm of trans-e2-e1, width=2.5cm]{pAucun}{Aucun évènement n'est associé à cette transition. Lorsque l'activité 2 est terminée, la transition est franchie}
+  \postit[below=0.5cm of fin, width=2cm]{pFinal}{état final}
+  \postit[below=1.5cm of trans-e2-fin, width=3cm]{pWhen}{évènement lié à un changement de valeur (mot clé ``when''). Ici la valeur est interne au système}
+  \postit[above right =1.cm and 0.4cm of e2,anchor=center, width=2.cm]{pAction2}{l'action 2 est effectué à l'entrée de l'état 2}
+  \postit[below right=2.5cm  and 0.cm of e2, anchor=center, width=2.cm]{pActivite2}{l'activité 2 dure tant que l'état 2 est actif}
+
+  % --- Connecteurs pointilles des post-its ---
+  \transition[style=postit]{pDepart.south}{src}[]
+  \transition[style=postit]{pReflexive.south}{trans-e1-e1}[]
+  \transition[style=postit]{pCondLog.south}{trans-e1-e2}[]
+  \transition[style=postit]{pEffet.south}{trans-e1-e2.north east}[]
+  \transition[style=postit]{pTemporel.south}{trans-comp-e1}[]
+  \transition[style=postit]{pTransition.north}{trans-e1-e2}[]
+  \transition[style=postit]{pComposite.north}{comp}[]
+  \transition[style=postit]{pAucun.north}{pAucun.north  |- trans-e2-e1}[]
+  \transition[style=postit]{pFinal.north}{fin}[]
+  \transition[style=postit]{pWhen.north}{trans-e2-fin}[]
+  \transition[style=postit]{pAction2.south}{e2}[]
+  \transition[style=postit]{pActivite2.north}{e2}[]
+
+\end{amSTM}
+\end{document}
