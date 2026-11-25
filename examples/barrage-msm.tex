@@ -1,0 +1,57 @@
+% Exemple : vanne du barrage du Mont-Saint-Michel, fonctionnement normal (fn)
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amSTM}[Vanne][Fonctionnement normal fn]
+  \stmset{state/width=4.2cm, font=\footnotesize}
+  % espacement vertical de base entre états (7mm x 1.3)
+  \pgfmathsetlengthmacro{\stmVgap}{2*7mm}
+
+  % --- colonne de gauche : séquence montante ---
+  \etat[at={(0,0)}]{ss0}{Attente décantation du flot}
+  \source[below=8mm of ss0]{init}
+  \etat[above=\stmVgap of ss0]{ss1}{Phase 2}[
+    entry={Sens = 2}, do={Ouvrir la vanne en surverse}]
+  \etat[above=\stmVgap of ss1]{ss2}{Début remplissage par eau de mer}
+  \etat[above=\stmVgap of ss2]{ss3}{Phase 3}[
+    entry={Sens = 2}, do={Ouvrir complètement la vanne}]
+  \etat[above=\stmVgap of ss3]{ss4}{Remplissage par eau de mer}
+
+  % --- colonne de droite : séquence descendante ---
+  \etat[right=3.5cm of ss4]{ss5}{Phase 4}[
+    entry={Sens = 1}, do={Fermer la vanne}]
+  \etat[below=\stmVgap of ss5]{ss6}{Attente de la chasse}
+  \etat[below=\stmVgap of ss6]{ss7}{Phase 5}[
+    entry={Sens = 1}, do={Ouvrir la vanne progressivement}]
+  \etat[below=\stmVgap of ss7]{ss8}{Phase 6}[
+    entry={Sens = 1}, do={Ouvrir la vanne en sousverse}]
+  \etat[below=\stmVgap of ss8]{ss9}{Écoulement normal du Couesnon}
+
+  % --- décision + boucle bouchon ---
+  \choice[orientation=horizontal, below=1.6cm of ss9]{dec}
+  \etat[below=2.9cm of ss0]{ss10}{Attente}
+  \etat[at={(ss10 -| ss9)}]{ss11}{Phase 7 (+)}[
+    entry={Sens = 2}, do={Formation d'un bouchon}]
+  \etat[below=1.5cm of ss10]{ss12}{Phase 1 (x)}[
+    entry={Sens = 1}, do={Fermer la vanne}]
+
+  % --- transitions ---
+  \transition[style=straight]{init}{ss0}
+  \transition[style=straight]{ss0}{ss1}[event={at(PM $-$ \SI{10}{\minute})}]
+  \transition[style=straight]{ss1}{ss2}[event={when(ouverture en surverse)}]
+  \transition[style=straight]{ss2}{ss3}[event={when(niv. eau Couesnon \stmgt 2/3 niv. mer)}]
+  \transition[style=straight]{ss3}{ss4}[event={when(vanne complètement ouverte)}]
+  \transition[style=straight]{ss4}{ss5}[event={at(PM $+$ \SI{1}{\hour}~\SI{30}{\minute})}]
+  \transition[style=straight, mirror=true]{ss5}{ss6}[event={when(vanne fermée)}]
+  \transition[style=straight, mirror=true]{ss6}{ss7}[event={at(PM $+$ \SI{6}{\hour})}]
+  \transition[style=straight, mirror=true]{ss7}{ss8}[event={at(PM $+$ \SI{7}{\hour})}]
+  \transition[style=straight, mirror=true]{ss8}{ss9}[event={when(vanne en sousverse)}]
+  \transition[style=straight, mirror=true]{ss9}{dec}[event={at(PM $+$ \SI{10}{\hour}~\SI{35}{\minute})}]
+  \transition[style=straight, mirror=true]{dec}{ss11}[guard={Niv. Couesnon \stmlt \SI{3}{\meter}}]
+  \transition[style=orthogonal, labelseg=1, detour=-3.5cm, mirror=true]{dec.west}{ss10.east}[guard={Niv. Couesnon \stmgt \SI{3}{\meter}}]
+  \transition[style=orthogonal, orthstart=v]{ss10.south}{ss12.north}[event={at(PM $+$ \SI{11}{\hour}~\SI{25}{\minute})}]
+  \transition[style=angle, anglekind=vh]{ss11.south}{ss12.east}[event={in(bec.Synchronisme)}]
+  % retour vers ss0 routé par la gauche du diagramme
+  \transition[style=orthogonal, orthstart=h, detour=-2.2cm, labelseg=2, labelpos=0.65, mirror=true]{ss12.west}{ss0.west}[event={when(vanne fermée)}]
+\end{amSTM}
+\end{document}

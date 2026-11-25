@@ -133,6 +133,7 @@ affiche le cartouche \commandBox{stm [Bloc Distributeur] cycle nominal}.
 {diagram/margin//marge entre le contenu et le cadre (défaut \commandBox{5mm})},%
 {diagram/font//police du cartouche et des pseudo-états historiques}%
 }
+\voirEx{secu-alim}
 
 \subsection{Configuration globale : \cs{stmset}}
 
@@ -160,6 +161,7 @@ partir du point d'appel : placé dans le préambule ou avant un
 {composite/inner-sep//marge interne des composites (défaut \commandBox{3mm})},%
 {etatortho/region-sep//séparation des régions orthogonales (défaut \commandBox{5mm})}%
 }
+\voirEx{secu-alim, alim-bois}
 
 \subsection{Les états : \cs{etat}}
 
@@ -197,6 +199,7 @@ Exemple :
 Le \commandBox{<nom>} est le nom du nœud Ti\emph{k}Z : toutes les ancres
 usuelles sont disponibles (\commandBox{ext.north},
 \commandBox{ext.south east}, \commandBox{ext.350}...).
+\voirEx{alim-bois, radio}
 
 \subsection{Les transitions : \cs{transition}}
 \label{ssec:transitions}
@@ -235,6 +238,7 @@ syntaxe SysML \commandBox{evenement [garde] / action} :
   \commandBox{above}/\commandBox{below}/\commandBox{left}/\commandBox{right}},%
 {loopsize//(loop) taille de la boucle (défaut \commandBox{1cm})}%
 }
+\voirEx{secu-alim, radio, barrage}
 
 \subsubsection{Les styles de tracé}
 
@@ -243,15 +247,19 @@ syntaxe SysML \commandBox{evenement [garde] / action} :
 \end{center}
 
 \begin{itemize}
-  \item \commandBox{straight} : ligne droite fléchée (défaut) ;
+  \item \commandBox{straight} : ligne droite fléchée (défaut)
+        -- ex. \exRef{secu-alim} ;
   \item \commandBox{curve} : courbe de Bézier (\commandBox{bend left=25}) ;
   \item \commandBox{orthogonal} : escalier centré, ou détourné avec
-        \commandBox{detour} ;
+        \commandBox{detour} -- ex. \exRef{secu-alim},
+        \exRef{distributeur} ;
   \item \commandBox{angle} : un seul angle droit (\commandBox{-|}
-        ou \commandBox{|-} selon \commandBox{anglekind}) ;
-  \item \commandBox{loop} : boucle réflexive autour de l'état ;
+        ou \commandBox{|-} selon \commandBox{anglekind})
+        -- ex. \exRef{radio}, \exRef{fonc-auto} ;
+  \item \commandBox{loop} : boucle réflexive autour de l'état
+        -- ex. \exRef{balance-halo}, \exRef{synthese} ;
   \item \commandBox{postit} : ligne droite \emph{pointillée sans flèche},
-        réservée aux connecteurs de post-its.
+        réservée aux connecteurs de post-its -- ex. \exRef{synthese}.
 \end{itemize}
 
 \subsubsection{Retour par un côté (\commandBox{detour})}
@@ -272,6 +280,7 @@ source selon \commandBox{orthstart}.
   \item avec \commandBox{orthstart=v} : négative par le bas,
         positive par le haut.
 \end{itemize}
+\voirEx{secu-alim, alim-bois, balance-halo, barrage}
 
 \subsubsection{Nœuds de transition nommés}
 \label{sssec:transnodes}
@@ -284,6 +293,7 @@ arguments sont réduits à leur nom de nœud de base
 servent d'ancres pour les post-its et peuvent être inclus dans le
 \commandBox{fit} d'un \cs{composite}
 (\S\ref{ssec:composite}).
+\voirEx{synthese, pseudo-etats}
 
 \subsection{Les pseudo-états}
 \label{ssec:pseudostates}
@@ -292,10 +302,10 @@ Tous les pseudo-états partagent la même signature, où le 1\textsuperscript{er
 crochet reçoit le placement/options de nœud habituelles :
 
 \begin{commande}{pseudo-etats}
-\source[<options>]{<nom>}   \puits[<options>]{<nom>}
-\junction[<options>]{<nom>} \terminate[<options>]{<nom>}
-\entrypoint[<options>]{<nom>} \exitpoint[<options>]{<nom>}
-\shallowhistory[<options>]{<nom>} \deephistory[<options>]{<nom>}
+\source[<options>]{<nom>}          \puits[<options>]{<nom>}
+\junction[<options>]{<nom>}        \terminate[<options>]{<nom>}
+\entrypoint[<options>]{<nom>}      \exitpoint[<options>]{<nom>}
+\shallowhistory[<options>]{<nom>}  \deephistory[<options>]{<nom>}
 \end{commande}
 
 \begin{center}
@@ -312,6 +322,7 @@ crochet reçoit le placement/options de nœud habituelles :
   \item \cs{shallowhistory} : historique superficiel (cercle \textbf{H}) ;
   \item \cs{deephistory} : historique profond (cercle \textbf{H*}).
 \end{itemize}
+\voirEx{pseudo-etats, balance-halo, barrage}
 
 \subsubsection{Divergence et convergence : \cs{fork},
 \cs{join}, \cs{choice}}
@@ -330,6 +341,7 @@ crochet reçoit le placement/options de nœud habituelles :
 {hauteur//dimension longitudinale (vide = valeur /stm par défaut)},%
 {largeur//épaisseur de la barre (ou dimension du losange)}%
 }
+\voirEx{distributeur, pseudo-etats, barrage}
 
 \subsection{États composites : \cs{composite}}
 \label{ssec:composite}
@@ -362,6 +374,7 @@ Pour englober aussi les flèches internes, deux méthodes :
         \codeBox{\begin{scope}[local bounding box=bb]}
         et passer \commandBox{(bb)} comme unique membre.
 \end{itemize}
+\voirEx{radio, fonc-manuel, synthese}
 
 \subsection{États orthogonaux : \cs{etatOrtho}}
 \label{ssec:etatOrtho}
@@ -381,6 +394,7 @@ séparateur est placé au milieu de l'espace qui les sépare.
 {etatortho/region-sep//espace entre les deux régions
   (défaut \commandBox{5mm})}%
 }
+\voirEx{distributeur, pseudo-etats}
 
 \subsection{Post-its : \cs{postit}}
 \label{ssec:postit}
@@ -395,6 +409,7 @@ cours, légendes). La clé Ti\emph{k}Z \commandBox{width} fixe la largeur
 du texte. On le relie à sa cible -- état, pseudo-état ou nœud
 \commandBox{trans-XX-YY} -- par un connecteur pointillé
 \commandBox{style=postit} sans flèche.
+\voirEx{synthese, pseudo-etats}
 
 \subsection{Caractères \texttt{<} et \texttt{>} : \cs{stmlt},
 \cs{stmgt}}
@@ -412,6 +427,7 @@ contextes, y compris dans \commandBox{guard}, \commandBox{event} et
 (\cs{transition} désactive par ailleurs automatiquement les shorthands
 \commandBox{<} et \commandBox{>} lorsqu'ils sont déclarés par la langue
 courante.)
+\voirEx{fonc-auto, barrage}
 
 % ================================================================
 \section{Exemples complets}
@@ -422,31 +438,34 @@ Les sources suivantes sont disponibles dans le dossier
 \emph{standalone} compilable tel quel.
 
 \subsection{Sécurité d'alimentation d'une chaudière}
-\exempleDoc{secu-alim}{30}
+\label{ex:secu-alim}\exempleDoc{secu-alim}{30}
 
 \subsection{Alimentation en bois}
-\exempleDoc{alim-bois}{54}
+\label{ex:alim-bois}\exempleDoc{alim-bois}{54}
 
 \subsection{Balance Halo}
-\exempleDoc{balance-halo}{31}
+\label{ex:balance-halo}\exempleDoc{balance-halo}{31}
 
 \subsection{Distributeur de boisson (régions orthogonales)}
-\exempleDoc{distributeur-boisson}{59}
+\label{ex:distributeur}\exempleDoc{distributeur-boisson}{59}
 
 \subsection{Hiérarchisation : la radio}
-\exempleDoc{radio}{58}
+\label{ex:radio}\exempleDoc{radio}{58}
 
 \subsection{Fonctionnement automatique (robot)}
-\exempleDoc{fonctionnement-auto}{59}
+\label{ex:fonc-auto}\exempleDoc{fonctionnement-auto}{59}
 
 \subsection{Fonctionnement manuel (robot)}
-\exempleDoc{fonctionnement-manuel}{42}
+\label{ex:fonc-manuel}\exempleDoc{fonctionnement-manuel}{42}
 
 \subsection{Synthèse annotée}
-\exempleDoc{synthese}{54}
+\label{ex:synthese}\exempleDoc{synthese}{54}
 
 \subsection{Pseudo-états : pour aller plus loin}
-\exempleDoc{pseudo-etats}{89}
+\label{ex:pseudo-etats}\exempleDoc{pseudo-etats}{89}
+
+\subsection{Barrage du Mont-Saint-Michel (sujet DS)}
+\label{ex:barrage}\exempleDoc{barrage-msm}{56}
 
 \newpage
 \printindex[C]

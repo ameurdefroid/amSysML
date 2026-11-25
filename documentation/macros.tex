@@ -307,3 +307,23 @@ Dimensions. \lstinline[style=stmStyleInLine]{#1 : #2}.
 \end{center}
 \end{exempleLiaisonBox}
 }
+
+% ------------------------------------------------------------
+% \voirEx{label1, label2, ...}
+% Renvoi vers les exemples de la section 3 : "Exemples : §3.2 (p. 9), ..."
+% Chaque argument est un label ex:<nom> place dans stm.tex.
+% ------------------------------------------------------------
+\ExplSyntaxOn
+\NewDocumentCommand{\voirEx}{ m }
+ {
+  \par\smallskip\noindent
+  {\small\emph{Exemples~:}~
+   \seq_set_from_clist:Nn \l_tmpa_seq { #1 }
+   \seq_set_map:NNn \l_tmpb_seq \l_tmpa_seq
+     { \S\ref{ex:##1}~(p.~\pageref{ex:##1}) }
+   \seq_use:Nn \l_tmpb_seq { ,~ }.}
+ }
+\ExplSyntaxOff
+
+% \exRef{<label>} : renvoi inline "§X.Y p.~Z" vers un exemple de la section 3
+\newcommand{\exRef}[1]{\S\ref{ex:#1}~p.\pageref{ex:#1}}

@@ -36,6 +36,10 @@
 
 [<img src="./examples/pseudo-etats-1.png" height="300"/>](./examples/pseudo-etats-1.png)
 
+- [Barrage du Mont-Saint-Michel](./examples/barrage-msm.tex) — cas réel : deux colonnes, choix, gardes, retour détourné
+
+[<img src="./examples/barrage-msm-1.png" height="300"/>](./examples/barrage-msm-1.png)
+
 - et d'autres dans le dossier [examples](./examples/).
 
 ## Installation / Installation
