@@ -1,0 +1,320 @@
+\documentclass[11pt,a4paper]{article}
+\def\docModuleTag{UC}
+\input{../../../shared/macros.tex}
+
+\author{Anthony Meurdefroid}
+\date{version 0.1.1}
+\title{Package \texttt{amSysML} --- module \texttt{uc}\\
+       \large Diagrammes de cas d'utilisation (uc) SysML en Ti\emph{k}Z}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% ================================================================
+\section{Description du package}
+% ================================================================
+
+\subsection{Que fait ce package ?}
+
+\paragraph[Obj]{Objectifs}
+Le module \commandBox{amSysML\_UC} du package \texttt{amSysML} couvre
+les \textbf{diagrammes de cas d'utilisation} (use case diagrams, notés
+\texttt{uc} dans SysML/UML) : acteurs (bonhomme, cube 3D, boîte
+«actor»), ellipses de cas d'utilisation avec éventuel compartiment
+«extension points», frontière du système, associations et relations
+«include»/«extend»/généralisation. On code le diagramme : les éléments
+sont décrits par des commandes simples avec un placement relatif des
+nœuds (\commandBox{right=2cm of uc}, \commandBox{below=2cm of a},
+\commandBox{at=(x,y)}...) et des styles de relations variés (droit,
+orthogonal horizontal ou vertical).
+
+Cette documentation couvre uniquement le module \texttt{uc} ; chaque
+module du package dispose de sa propre documentation (voir
+\texttt{stm.pdf} pour le module \texttt{stm}).
+
+\paragraph[Lim]{Limitations}
+Le placement des nœuds reste \emph{manuel} : contrairement à un modeleur
+SysML, rien ne réorganise automatiquement le diagramme. On itère donc
+classiquement «~code -- compile -- corrige~». Les relations empruntent
+des chemins prédéfinis (droit ou escalier à un segment intermédiaire) ;
+les liaisons plus complexes se construisent en chaînant des
+\cs{coordinate} intermédiaires.
+
+\subsection{Installation}
+
+Le module est composé de deux fichiers :
+\begin{itemize}
+  \item \commandBox{amSysML.sty} : point d'entrée, charge les
+        dépendances communes puis les modules disponibles ;
+  \item \commandBox{modules/uc/amSysML\_UC.sty} : l'ensemble des
+        commandes du diagramme de cas d'utilisation.
+\end{itemize}
+
+Le plus simple est de copier ces fichiers dans votre arborescence
+personnelle \texttt{texmf}, par exemple sous
+\commandBox{<texmf>/tex/latex/amPackage/} (MiK\TeX{} :
+\texttt{texmf} = \texttt{\%APPDATA\%\textbackslash MiKTeX\textbackslash texmf}
+en général), puis de rafraîchir la base des noms de fichiers
+(\commandBox{texhash} ou via la console MiK\TeX). À défaut, placez-les
+simplement à côté de votre document \texttt{.tex}.
+
+Chargement du package :
+\begin{codeSTM}
+\usepackage{amSysML}
+\end{codeSTM}
+
+\subsection{Méthodologie}
+
+Pour éviter de passer des heures à ajuster le placement, la stratégie
+suivante fonctionne bien :
+\begin{itemize}
+  \item dessiner le diagramme à la main au préalable, avec les
+        acteurs et les cas positionnés sur une grille ;
+  \item déclarer les cas d'utilisation et les acteurs d'abord, au
+        placement libre : relatif (\commandBox{right=3cm of u1},
+        \commandBox{below=2cm of u2}) ou absolu
+        (\commandBox{at=(x,y)}) ;
+  \item déclarer les relations à label (\commandBox{include},
+        \commandBox{extend}) \emph{avant} \cs{systeme} si leurs labels
+        doivent entrer dans la frontière (les labels sont nommés
+        \commandBox{rel-<a>-<b>} et peuvent figurer dans la liste de
+        fit, \S\ref{ssec:systeme}) ;
+  \item tracer \cs{systeme} \emph{après} les cas qu'il englobe ;
+  \item ancrer les acteurs secondaires sur la frontière via une
+        coordonnée nommée \commandBox{(sys.east |- cas)}
+        (\S\ref{ssec:positionnement}) ;
+  \item régler finement avec \commandBox{mirror} et
+        \commandBox{labelpos} si un label chevauche un trait.
+\end{itemize}
+
+% ================================================================
+\section{Liste des commandes du package}
+% ================================================================
+
+\subsection{L'environnement \texttt{amUC}}
+
+Tout diagramme se compose dans l'environnement \commandBox{amUC}, qui
+encapsule un \commandBox{tikzpicture} et trace autour du contenu le
+cadre du diagramme avec son cartouche en haut à gauche.
+
+\begin{commande}{environnement amUC}
+\begin{amUC}[<titre>]
+  ...commandes de diagramme...
+\end{amUC}
+\end{commande}
+
+Le cartouche affiche alors uniquement \commandBox{<titre>}. L'en-tête
+normalisé \commandBox{uc [modele] nom} s'obtient avec un second
+argument optionnel :
+
+\begin{commande}{environnement amUC}
+\begin{amUC}[<element de modele>][<nom du diagramme>]
+  ...
+\end{amUC}
+\end{commande}
+
+Exemple :
+\begin{codeSTM}
+\begin{amUC}[Bloc DCS][Cas haut niveau]
+\end{codeSTM}
+affiche le cartouche \commandBox{uc [Bloc DCS] Cas haut niveau}.
+
+\listeParam{%
+{diagram/margin//marge entre le contenu et le cadre (défaut \commandBox{5mm})},%
+{diagram/font//police du cartouche}%
+}
+\voirEx{uc-notation,uc-dab}
+
+\subsection{Configuration globale : \cs{ucset}}
+\label{ssec:ucset}
+
+\begin{commande}{\textbackslash ucset\{<clés>\}}
+\ucset{<clé>=<valeur>, ...}
+\end{commande}
+
+Toutes les valeurs par défaut du module sont regroupées dans le
+dictionnaire \commandBox{/uc} et modifiables à tout moment :
+
+\listeParam{%
+{actor/width//largeur (et diamètre du cube) des figures d'acteur},%
+{actor/height//hauteur du bonhomme},%
+{actor/label-sep//espace figure-nom},%
+{actor/outer-sep//marge d'attache des relations autour du bloc acteur},%
+{actor/font, actor/forme//police du nom ; forme par défaut},%
+{ucase/width, ucase/height//\commandBox{text width} et hauteur minimale des ellipses},%
+{ucase/font//police des cas d'utilisation},%
+{boundary/inner-sep//marge intérieure de la frontière},%
+{boundary/font//police du titre de la frontière},%
+{rel/font//police des labels de relations},%
+{diagram/margin, diagram/font//marge du cadre et police du cartouche}%
+}
+\voirEx{uc-parametres}
+
+\subsection{Les acteurs : \cs{acteur}}
+\label{ssec:acteur}
+
+\begin{commande}{\textbackslash acteur[<options>]\{<nom>\}\{<label>\}}
+\acteur[<options noeud>]{<nom>}{<label>}
+\end{commande}
+
+Trace un acteur au sens SysML : une figure et son nom
+\emph{en dessous} (convention UML). Trois formes :
+
+\listeParam{%
+{forme=bonhomme//bonhomme allumette (défaut, acteur humain)},%
+{forme=cube//cube en perspective cavalière (acteur non humain)},%
+{forme=boite//rectangle stéréotypé «actor» avec le nom à l'intérieur}%
+}
+
+L'acteur est en fait un bloc \commandBox{fit} qui englobe trois sous-nœuds :
+\commandBox{<nom>-fig} (la figure), \commandBox{<nom>-lab} (le nom) et un
+fantôme invisible symétrique. Conséquences pratiques :
+\begin{itemize}
+  \item le bloc étant symétrique autour de la figure, les positionnements
+        relatifs (\commandBox{right=of}, \commandBox{below=of}) alignent
+        le \emph{centre de la figure} sur l'ancre de référence : les
+        relations restent horizontales/verticales ;
+  \item en positionnement absolu \commandBox{at=(x,y)}, c'est le
+        \emph{bloc visible} (figure+nom) qui est centré sur le point ;
+  \item les relations s'attachent au bord du bloc complet : elles ne
+        traversent jamais le nom.
+\end{itemize}
+
+\voirEx{uc-notation,uc-parametres}
+
+\subsection{Les cas d'utilisation : \cs{cusage}}
+\label{ssec:cusage}
+
+\begin{commande}{\textbackslash cusage[<options>]\{<nom>\}\{<label>\}}
+\cusage[<options noeud>]{<nom>}{<label>}
+\end{commande}
+
+Ellipse de cas d'utilisation. Les clés locales surchargeant les valeurs
+globales :
+
+\listeParam{%
+{ucwidth=<dim>//\commandBox{text width} local (surcharge \commandBox{ucase/width})},%
+{ucheight=<dim>//hauteur minimale locale (surcharge \commandBox{ucase/height})},%
+{ucxpoint=<texte>//compartiment «extension points» : l'ellipse est coupée
+ par une corde et le compartiment affiche l'extension}%
+}
+
+Avec \commandBox{ucxpoint}, ne pas forcer \commandBox{ucheight} : le
+compartiment auto-dimensionne l'ellipse.
+\voirEx{uc-dcs,uc-parametres}
+
+\subsection{Les relations : \cs{rel}}
+\label{ssec:rel}
+
+\begin{commande}{\textbackslash rel[<clés>]\{<a>\}\{<b>\}[<label>]}
+\rel[style=<s>]{<a>}{<b>}[<label optionnel>]
+\end{commande}
+
+\listeParam{%
+{style=assoc//ligne pleine sans flèche (défaut)},%
+{style=include//flèche pointillée, stéréotype «include» automatique},%
+{style=extend//flèche pointillée, stéréotype «extend» automatique},%
+{style=generalise//flèche à triangle creux (enfant $\to$ parent)},%
+{ortho=h|v//chemin en escalier (horizontal-vertical-horizontal ou
+ vertical-horizontal-vertical) au lieu du trait droit},%
+{mirror=true//label de l'autre côté du trait},%
+{labelpos=0..1//position du label le long du trait (défaut \commandBox{0.5})},%
+{<label>//remplace le stéréotype automatique (exemple ci-dessous)}%
+}
+
+\begin{codeSTM}
+\rel[style=extend, mirror=true]{maintuc}{alerte}[\ucst{extend}\\(appeler)]
+\end{codeSTM}
+
+Le nœud label est nommé \commandBox{rel-<a>-<b>} (même convention que
+\commandBox{trans-<src>-<dst>} du module \texttt{stm}) : il peut servir
+d'ancre ou entrer dans la liste de fit de \cs{systeme}.
+
+\voirEx{uc-notation,uc-dab,uc-dcs}
+
+\subsection{La frontière du système : \cs{systeme}}
+\label{ssec:systeme}
+
+\begin{commande}{\textbackslash systeme\{<nom>\}\{<titre>\}\{<fit list>\}}
+\systeme{sys}{Titre}{(u1)(u2)(rel-u1-u2)}
+\end{commande}
+
+Trace le rectangle-frontière autour des nœuds listés (calque arrière).
+Les cas doivent être déclarés \emph{avant} ; la liste est au format
+\commandBox{(n1)(n2)(n3)}. Le haut de la frontière réserve la hauteur
+du titre + un interligne au-dessus du premier élément.
+
+Pour que le label d'une relation (par ex. «extend») soit compris dans
+la frontière : déclarer la \cs{rel} \emph{avant} \cs{systeme} puis
+ajouter son nœud \commandBox{rel-<a>-<b>} à la liste de fit.
+
+\listeParam{%
+{boundary/inner-sep//marge intérieure autour du contenu},%
+{boundary/font//police du titre}%
+}
+\voirEx{uc-dcs,uc-hsuv}
+
+\subsection{Stéréotypes : \cs{ucst}}
+
+\begin{commande}{\textbackslash ucst\{<nom>\}}
+\ucst{extend}  % affiche «extend»
+\end{commande}
+
+Compose un stéréotype entre guillemets «~»~«~» indépendant du codage
+de fonte.
+
+\subsection{Positionnement et horizontalité}
+\label{ssec:positionnement}
+
+Deux usages qui reviennent souvent :
+
+\paragraph{Ancrage sur la frontière à hauteur d'un cas.}
+\commandBox{of=} n'accepte qu'un \emph{nom} de nœud, pas une expression
+\commandBox{\$(...)\$}. On passe par une coordonnée nommée :
+\begin{codeSTM}
+\coordinate (pctrl) at (sys.east |- temp);
+\acteur[right=1.9cm of pctrl]{ctrl}{Contrôleur}
+\rel{ctrl}{temp}   % trait horizontal garanti
+\end{codeSTM}
+
+\paragraph{Distances centre-à-centre.}
+Par défaut \commandBox{below=2cm of u} mesure \emph{bord à bord}.
+La clé \commandBox{on grid} (via \cs{tikzset}) passe toutes les
+distances en \emph{centre à centre} (le nom d'acteur reste
+correctement sous la figure).
+\voirEx{uc-on-grid,uc-dcs}
+
+% ================================================================
+\section{Exemples complets}
+% ================================================================
+
+\subsection{Catalogue de notation}
+\label{ex:uc-notation}
+\exempleDoc{uc-notation}{28}
+
+\subsection{Distributeur automatique de billets}
+\label{ex:uc-dab}
+\exempleDoc{uc-dab}{42}
+
+\subsection{SUV hybride (acteurs secondaires)}
+\label{ex:uc-hsuv}
+\exempleDoc{uc-hsuv}{45}
+
+\subsection{Positionnement bord à bord vs \commandBox{on grid}}
+\label{ex:uc-on-grid}
+\exempleDoc{uc-on-grid}{27}
+
+\subsection{Réglages globaux et locaux (\cs{ucset})}
+\label{ex:uc-parametres}
+\exempleDoc{uc-parametres}{24}
+
+\subsection{Réseau de froid urbain multi-centrales (DCS)}
+\label{ex:uc-dcs}
+\exempleDoc{uc-dcs}{50}
+
+\printindex[C]
+
+\end{document}

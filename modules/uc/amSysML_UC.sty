@@ -1,0 +1,363 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{amSysML_UC}[2026/11/25 v0.1.1 Diagrammes de cas d'utilisation SysML (uc)]
+
+\RequirePackage{tikz}
+\RequirePackage{xparse}
+\RequirePackage{etoolbox}
+\usetikzlibrary{positioning,calc,arrows.meta,shapes.geometric,fit,backgrounds}
+
+% =========================
+% COULEURS (palette maison, identique a stm)
+% =========================
+\definecolor{ucTitleBg}{RGB}{210,170,40}
+\definecolor{ucBodyBg}{RGB}{255,245,200}
+
+% Stereotype «include» / «extend» : << >> en mode math, portable OT1/T1
+\newcommand{\ucst}[1]{\mbox{$\ll$\,#1\,$\gg$}}
+
+% =========================
+% DICTIONNAIRE /uc
+% Toutes les valeurs par defaut du module sont ici.
+% Utiliser \ucset{cle=val} pour les modifier globalement.
+% =========================
+\pgfkeys{
+  /uc/.cd,
+  % ── acteur ─────────────────────────────────────────
+  % forme : bonhomme | cube | boite
+  actor/font/.initial      = ,
+  actor/width/.initial     = 0.9cm,
+  actor/height/.initial    = 1.5cm,
+  actor/forme/.initial     = bonhomme,
+  actor/outer-sep/.initial = 2pt,
+  actor/label-sep/.initial = 2pt,
+  % ── cas d'utilisation ──────────────────────────────
+  % width  : largeur du texte dans l'ellipse (surcharge : ucwidth=  dans #1)
+  % height : hauteur minimale de l'ellipse   (surcharge : ucheight= dans #1)
+  ucase/width/.initial  = 2.6cm,
+  ucase/height/.initial = 1.1cm,
+  ucase/font/.initial   = ,
+  % ── frontiere du systeme ───────────────────────────
+  boundary/inner-sep/.initial = 4mm,
+  boundary/font/.initial      = ,
+  % ── relation ───────────────────────────────────────
+  % style : assoc | include | extend | generalise
+  % ortho : vide = ligne droite ; h = escalier H-V-H ; v = V-H-V
+  rel/style/.initial    = assoc,
+  rel/mirror/.initial   = false,
+  rel/labelpos/.initial = 0.5,
+  rel/ortho/.initial    = ,
+  rel/font/.initial     = ,
+  % ── diagramme ─────────────────────────────────────
+  diagram/margin/.initial = 5mm,
+  diagram/font/.initial   = ,
+  % ── raccourci global ──────────────────────────────
+  font/.code = {\pgfkeys{/uc/.cd, actor/font=#1, ucase/font=#1,
+                         rel/font=#1, boundary/font=#1, diagram/font=#1}},
+}
+
+% =========================
+% GLOBAL SETTER
+% =========================
+\newcommand{\ucset}[1]{\pgfkeys{/uc/.cd,#1}}
+
+% =========================
+% DIAGRAM CONTAINER
+% =========================
+% \begin{amUC}[<titre>]            -> cartouche = <titre>
+% \begin{amUC}[<modele>][<nom>]    -> cartouche = uc [<modele>] <nom>
+%                                    (en-tete SysML standard)
+\NewDocumentEnvironment{amUC}{O{} O{}}{%
+
+  \begin{tikzpicture}
+
+    \def\ucDiagramTitle{#1}
+    \def\ucDiagramName{#2}
+
+    }{%
+
+    \edef\ucmargin{\pgfkeysvalueof{/uc/diagram/margin}}%
+    \coordinate (ucSW) at
+    ($(current bounding box.south west)+(-\ucmargin,-\ucmargin)$);
+    \coordinate (ucInnerNE) at
+    ($(current bounding box.north east)+(\ucmargin,\ucmargin)$);
+
+    \pgfkeysgetvalue{/uc/diagram/font}{\ucDiagramFont}%
+    \node[anchor=south west, font=\bfseries\ucDiagramFont, inner sep=4pt,
+      draw, fill=gray!20, rounded corners]
+    (uctitle) at (ucSW |- ucInnerNE)
+    {\ifdefempty{\ucDiagramName}{\ucDiagramTitle}{uc [\ucDiagramTitle] \ucDiagramName}};
+
+    \coordinate (ucNE) at (ucInnerNE |- uctitle.north);
+
+    \draw[thick, rounded corners] (ucSW) rectangle (ucNE);
+
+  \end{tikzpicture}
+}
+
+% =========================
+% ACTEUR (bonhomme)
+% =========================
+% Figure dessinee dans le path picture du noeud : le noeud garde
+% ses ancres (.east, .north, ...) pour les associations.
+% Variante cube : parallelipipede en perspective cavaliere (acteur non
+% humain / systeme externe, a la MagicDraw)
+\tikzset{
+  ucactorcube/.style={
+    draw=none, inner sep=0pt,
+    path picture={%
+      \coordinate (ucSW) at (path picture bounding box.south west);
+      \coordinate (ucNE) at (path picture bounding box.north east);
+      \draw[thick] let \p1=(ucNE), \p2=(ucSW),
+        \n{d}={0.16*min(\x1-\x2,\y1-\y2)} in
+        % face avant
+        (\x2,\y2) rectangle ({\x1-\n{d}},{\y1-\n{d}})
+        % face du dessus
+        (\x2,{\y1-\n{d}}) -- ({\x2+\n{d}},\y1) -- (\x1,\y1) -- ({\x1-\n{d}},{\y1-\n{d}})
+        % face de droite
+        ({\x1-\n{d}},\y2) -- (\x1,{\y2+\n{d}}) -- (\x1,\y1);
+    }
+  }
+}
+
+\tikzset{
+  ucactor/.style={
+    draw=none, inner sep=0pt,
+    path picture={%
+      \coordinate (ucbbSW) at (path picture bounding box.south west);
+      \coordinate (ucbbNE) at (path picture bounding box.north east);
+      \draw[thick] let \p1=(ucbbNE), \p2=(ucbbSW),
+        \n{w}={\x1-\x2}, \n{h}={\y1-\y2}, \n{cx}={(\x1+\x2)/2},
+        \n{r}={0.16*(\y1-\y2)} in
+        % tete (cercle, ~32% du haut)
+        (\n{cx},{\y1-\n{r}}) circle (\n{r})
+        % tronc
+        (\n{cx},{\y1-2*\n{r}}) -- (\n{cx},{\y2+0.30*\n{h}})
+        % bras
+        ({\x2+0.08*\n{w}},{\y1-0.55*\n{h}}) -- ({\x2+0.92*\n{w}},{\y1-0.55*\n{h}})
+        % jambes
+        (\n{cx},{\y2+0.30*\n{h}}) -- ({\x2+0.14*\n{w}},{\y2})
+        (\n{cx},{\y2+0.30*\n{h}}) -- ({\x2+0.86*\n{w}},{\y2});
+    }
+  }
+}
+
+% \acteur[<node options>]{<nom>}{<label>}
+% Le label s'affiche sous le symbole (convention UML).
+% forme=bonhomme (defaut) : bonhomme allumette
+% forme=cube              : cube 3D (perspective cavaliere), nom dessous
+% forme=boite             : rectangle avec stereotype «actor»
+\tikzset{forme/.store in=\ucActorForme, forme=}
+\newdimen\ucLabTop\newdimen\ucLabBot
+\NewDocumentCommand{\acteur}{O{} m m}{%
+  \pgfkeysgetvalue{/uc/actor/font}{\ucActorFont}%
+  \edef\ucActorW{\pgfkeysvalueof{/uc/actor/width}}%
+  \edef\ucActorH{\pgfkeysvalueof{/uc/actor/height}}%
+  \edef\ucForme{\pgfkeysvalueof{/uc/actor/forme}}%
+  \tikzset{forme=}%
+  \tikzset{#1}%
+  \ifdefempty{\ucActorForme}{}{\edef\ucForme{\ucActorForme}}%
+  \def\ucFormeBox{boite}%
+  \def\ucFormeSq{cube}%
+  \ifx\ucForme\ucFormeBox
+    % variante boite : rectangle «actor» + nom a l'interieur
+    \node[draw, thick, rectangle, align=center, font=\ucActorFont,
+          outer sep=\pgfkeysvalueof{/uc/actor/outer-sep}, #1] (#2)
+      {\ucst{actor}\\[2pt]#3};
+  \else
+    % mesure du nom : la figure est remontee de la moitie du bloc nom,
+    % donc le BLOC VISIBLE (figure+nom) est centre sur la coordonnee.
+    % SAUF en positionnement relatif (of=) : le centre de la figure reste
+    % alors pile sur l'ancre de reference -> relations horizontales
+    \edef\ucLabSep{\pgfkeysvalueof{/uc/actor/label-sep}}%
+    \node[opacity=0, overlay, font=\ucActorFont, inner sep=1pt,
+          align=center] (#2-msr) {#3};
+    \pgfextracty{\ucLabTop}{\pgfpointanchor{#2-msr}{north}}%
+    \pgfextracty{\ucLabBot}{\pgfpointanchor{#2-msr}{south}}%
+    \pgfmathsetlengthmacro{\ucShift}{(\ucLabTop-\ucLabBot+\ucLabSep)/2}%
+    \in@{of }{#1}%
+    \ifin@\else\in@{of=}{#1}\fi
+    \ifin@\def\ucShiftY{0pt}\else\edef\ucShiftY{\ucShift}\fi
+    \ifx\ucForme\ucFormeSq
+      % variante cube : acteur non humain, nom dessous
+      \node[ucactorcube,
+            minimum width=\ucActorW, minimum height=\ucActorW,
+            #1, yshift=\ucShiftY] (#2-fig) {};
+    \else
+      % bonhomme allumette dessine dans le path picture
+      \node[ucactor, minimum width=\ucActorW, minimum height=\ucActorH,
+            #1, yshift=\ucShiftY] (#2-fig) {};
+    \fi
+    % nom sous la figure (position explicite : insensible a on grid)
+    \node[at={($(#2-fig.south)+(0,-\ucLabSep)$)},
+          font=\ucActorFont, anchor=north,
+          inner sep=1pt, align=center] (#2-lab) {#3};
+    % fantome symetrique au-dessus : le bloc fit est centre sur la figure,
+    % donc right=/below=of donnent des relations horizontales/verticales.
+    % overlay : fig+nom seuls comptent dans la bounding box du dessin
+    \node[at={($(#2-fig.north)+(0,\ucLabSep)$)},
+          font=\ucActorFont, anchor=south,
+          inner sep=1pt, align=center, opacity=0, overlay] (#2-ph) {#3};
+    % noeud englobant figure + nom + fantome : ancres du bloc complet
+    \node[fit=(#2-fig)(#2-lab)(#2-ph), inner sep=0pt, draw=none,
+          outer sep=\pgfkeysvalueof{/uc/actor/outer-sep}, overlay] (#2) {};
+  \fi
+}
+
+% =========================
+% CAS D'UTILISATION (ellipse)
+% =========================
+% \cusage[<node options>]{<nom>}{<label>}
+% width= dans le 1er crochet surcharge la largeur locale
+% (meme convention que \etat : stocke dans \stmPostitW quand
+% amSysML_STM est charge ; sinon ucwidth= stocke dans \ucUseW).
+\tikzset{ucwidth/.store in=\ucUseW, ucwidth=}
+\tikzset{ucheight/.store in=\ucUseH, ucheight=}
+\tikzset{ucxpoint/.store in=\ucXpoint, ucxpoint=}
+\NewDocumentCommand{\cusage}{O{} m m}{%
+  \pgfkeysgetvalue{/uc/ucase/font}{\ucUseFont}%
+  \edef\ucwidth{\pgfkeysvalueof{/uc/ucase/width}}%
+  \edef\ucheight{\pgfkeysvalueof{/uc/ucase/height}}%
+  \tikzset{ucwidth=, ucheight=, ucxpoint=}%
+  \ifdefined\stmPostitW\tikzset{width=}\fi
+  \tikzset{#1}%
+  \ifdefined\stmPostitW\ifdefempty{\stmPostitW}{}{\edef\ucwidth{\stmPostitW}}\fi
+  \ifdefempty{\ucUseW}{}{\edef\ucwidth{\ucUseW}}%
+  \ifdefempty{\ucUseH}{}{\edef\ucheight{\ucUseH}}%
+  % compartiment "extension points" : deux noeuds (nom + compartiment)
+  % englobes par une ellipse en fit ; la corde passe juste au-dessus
+  % du compartiment, calculee sur l'equation de l'ellipse
+  \ifdefempty{\ucXpoint}{%
+    \node[draw, thick, ellipse, align=center, text width=\ucwidth,
+          minimum height=\ucheight,
+          font=\ucUseFont, fill=ucBodyBg, #1] (#2) {#3};
+  }{%
+    \node[align=center, text width=\ucwidth, inner sep=0.5ex,
+          font=\ucUseFont, #1] (#2-txt) {#3};
+    \node[below=1pt of #2-txt, align=center, inner sep=1pt,
+          font=\ucUseFont\scriptsize] (#2-xp)
+      {\textit{extension points}\\ \ucXpoint};
+    % ellipse sur le calque arriere : le remplissage ne masque pas les
+    % noeuds texte ; la corde reste sur le calque principal (au-dessus)
+    \pgfonlayer{background}
+    \node[draw, thick, ellipse, fit={(#2-txt) (#2-xp)}, inner sep=0.8ex,
+          minimum height=\ucheight, fill=ucBodyBg] (#2) {};
+    \endpgfonlayer
+    \draw[thick] let \p1=(#2.center), \p2=(#2.south), \p3=(#2.east),
+        \p4=(#2-xp.north),
+        \n{b}={\y1-\y2}, \n{a}={\x3-\x1}, \n{yc}={\y4+1pt},
+        \n{xc}={\n{a}*sqrt(1-((\n{yc}-\y1)/\n{b})^2)} in
+      ({\x1-\n{xc}},\n{yc}) -- ({\x1+\n{xc}},\n{yc});
+  }
+}
+
+% =========================
+% FRONTIERE DU SYSTEME (rectangle)
+% =========================
+% \systeme[<options>]{<nom>}{<titre>}{<liste fit>}
+% Meme convention que \composite : les cas d'utilisation doivent etre
+% declares AVANT ; la liste fit est au format (n1)(n2)(n3).
+\NewDocumentCommand{\systeme}{O{} m m m}{%
+  \pgfkeysgetvalue{/uc/boundary/font}{\ucBoundFont}%
+  \begin{scope}[on background layer]
+    % mesure du titre : le haut de la frontiere est reserve a
+    % hauteur du titre + \baselineskip au-dessus du premier element
+    \node[opacity=0, overlay, font=\bfseries\ucBoundFont,
+          inner sep=0pt] (#2-tmsr) {#3};
+    \pgfextracty{\ucLabTop}{\pgfpointanchor{#2-tmsr}{north}}%
+    \pgfextracty{\ucLabBot}{\pgfpointanchor{#2-tmsr}{south}}%
+    \pgfmathsetlengthmacro{\ucTiltH}{\ucLabTop-\ucLabBot+\the\baselineskip}%
+    \node[fit=#4, draw=none, overlay,
+          inner sep=\pgfkeysvalueof{/uc/boundary/inner-sep}] (#2-fit) {};
+    \path let \p1=(#2-fit.north east) in
+      coordinate (#2-topr) at (\x1, {\y1+\ucTiltH});
+    \node[draw, thick, fit={(#2-fit)(#2-topr)}, inner sep=0pt, #1] (#2) {};
+    \node[anchor=north, font=\bfseries\ucBoundFont] at (#2.north) {#3};
+  \end{scope}
+}
+
+% =========================
+% RELATION
+% =========================
+% \rel[<cles>]{<a>}{<b>}[<label>]
+%   style=assoc      : ligne pleine (defaut, sans fleche)
+%   style=include    : fleche pointillee, label «include» auto
+%   style=extend     : fleche pointillee, label «extend» auto
+%   style=generalise : fleche a triangle creux (enfant -> parent)
+%   mirror=true      : label de l'autre cote
+%   labelpos=0..1    : position du label le long du trait
+%   <label>          : surcharge le stereotype automatique
+\newdimen\ucAy\newdimen\ucBy\newdimen\ucAx\newdimen\ucBx
+\NewDocumentCommand{\rel}{O{} m m O{}}{%
+  \pgfkeys{/uc/rel/.cd, style=assoc, mirror=false, labelpos=0.5, ortho=}%
+  \pgfkeys{/uc/rel/.cd,#1}%
+  \edef\ucStyle{\pgfkeysvalueof{/uc/rel/style}}%
+  \edef\ucMirror{\pgfkeysvalueof{/uc/rel/mirror}}%
+  \edef\ucLabelPos{\pgfkeysvalueof{/uc/rel/labelpos}}%
+  \edef\ucOrtho{\pgfkeysvalueof{/uc/rel/ortho}}%
+  \pgfkeysgetvalue{/uc/rel/font}{\ucRelFont}%
+
+  \def\ucTrue{true}%
+  \def\ucLabelSide{}%
+  \ifx\ucMirror\ucTrue\def\ucLabelSide{swap}\fi
+
+  % Label : argument #4 prioritaire, sinon stereotype automatique.
+  % Le noeud label est nomme rel-<a>-<b> (comme trans-<src>-<dst> dans stm)
+  % -> peut etre ajoute a la liste fit d'un \systeme.
+  \def\ucLabel{}%
+  \def\ucAssoc{assoc}\def\ucIncl{include}\def\ucExt{extend}\def\ucGen{generalise}%
+  \ifx\ucStyle\ucIncl\def\ucLabel{\ucst{include}}\fi
+  \ifx\ucStyle\ucExt\def\ucLabel{\ucst{extend}}\fi
+  \def\ucArgLabel{#4}%
+  \ifdefempty{\ucArgLabel}{}{\def\ucLabel{#4}}%
+
+  % Attache : le noeud <name> (= bloc fit figure+nom+fantome pour les
+  % acteurs bonhomme/cube, centre identique a celui de la figure).
+  % Exception : si l'acteur est SOUS sa cible (trait vers le haut), on
+  % attache a <name>-fig pour ne pas laisser de blanc au-dessus de la tete.
+  \def\ucRelA{#2}\def\ucRelB{#3}%
+  \pgfextracty{\ucAy}{\pgfpointanchor{#2}{center}}%
+  \pgfextracty{\ucBy}{\pgfpointanchor{#3}{center}}%
+  \@ifundefined{pgf@sh@ns@#2-fig}{}{\ifdim\ucBy>\ucAy\def\ucRelA{#2-fig}\fi}%
+  \@ifundefined{pgf@sh@ns@#3-fig}{}{\ifdim\ucAy>\ucBy\def\ucRelB{#3-fig}\fi}%
+
+  % Options graphiques selon le style (une seule section de trace)
+  \def\ucRelOpts{thick}%
+  \ifx\ucStyle\ucIncl\def\ucRelOpts{->,>=latex,dashed,thick}\fi
+  \ifx\ucStyle\ucExt\def\ucRelOpts{->,>=latex,dashed,thick}\fi
+  \ifx\ucStyle\ucGen\def\ucRelOpts{->,>={Triangle[open,length=2.8mm,width=3mm]},thick}\fi
+  \edef\ucRelOpts{\ucRelOpts, shorten <=2pt, shorten >=2pt}%
+
+  \def\ucRelLabOpts{pos=\ucLabelPos, name=rel-#2-#3, auto, \ucLabelSide,
+                    align=center, font=\ucRelFont, inner sep=2.5pt, fill=white}%
+  \tikzset{ucRelLabSty/.style/.expand once=\ucRelLabOpts}%
+
+  \ifdefempty{\ucOrtho}{%
+    % ----- ligne droite -----
+    \expandafter\draw\expandafter[\ucRelOpts]
+      (\ucRelA) -- node[ucRelLabSty]{\ucLabel} (\ucRelB);
+  }{%
+    \pgfextractx{\ucAx}{\pgfpointanchor{#2}{center}}%
+    \pgfextractx{\ucBx}{\pgfpointanchor{#3}{center}}%
+    \def\ucV{v}%
+    \ifx\ucOrtho\ucV
+      % ----- escalier V-H-V : milieu sur les bords en vis-a-vis -----
+      \def\ucAnchA{north}\def\ucAnchB{south}%
+      \ifdim\ucAy>\ucBy\def\ucAnchA{south}\def\ucAnchB{north}\fi
+      \expandafter\draw\expandafter[\ucRelOpts]
+        let \p1=(\ucRelA.\ucAnchA), \p2=(\ucRelB.\ucAnchB),
+            \n1={(\y1+\y2)/2} in
+        (\ucRelA) -- (\x1,\n1) -- node[ucRelLabSty]{\ucLabel} (\x2,\n1) -- (\ucRelB);
+    \else
+      % ----- escalier H-V-H : idem sur est/ouest -----
+      \def\ucAnchA{east}\def\ucAnchB{west}%
+      \ifdim\ucAx>\ucBx\def\ucAnchA{west}\def\ucAnchB{east}\fi
+      \expandafter\draw\expandafter[\ucRelOpts]
+        let \p1=(\ucRelA.\ucAnchA), \p2=(\ucRelB.\ucAnchB),
+            \n1={(\x1+\x2)/2} in
+        (\ucRelA) -- (\n1,\y1) -- node[ucRelLabSty]{\ucLabel} (\n1,\y2) -- (\ucRelB);
+    \fi
+  }
+}
+
+
+\endinput

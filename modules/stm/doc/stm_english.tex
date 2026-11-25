@@ -1,6 +1,6 @@
 \documentclass[11pt,a4paper]{article}
 
-\input{macros.tex}
+\input{../../../shared/macros.tex}
 \renewcommand{\exLabel}{Examples}
 
 \author{Anthony Meurdefroid}
@@ -87,7 +87,7 @@ works well:
   \item declare the states and pseudo-states first, top to bottom,
         with free placement --- relative
         (\commandBox{below=2cm of A}, \commandBox{right=3cm of B.east})
-        or absolute (\commandBox{at={(x,y)}});
+        or absolute (\commandBox{at=(x,y)});
   \item add the transitions afterwards: each \commandBox{style} has
         its own tuning keys (\S\ref{ssec:transitions});
   \item for composite states, declare the sub-states

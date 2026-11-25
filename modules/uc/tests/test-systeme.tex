@@ -1,0 +1,28 @@
+% Test : frontiere systeme (\systeme) + cartouche + fit des labels
+%  \systeme{<nom>}{<titre>}{(fit list)} : titre reserve au nord,
+%  labels rel-<a>-<b> incluables, boundary/inner-sep + font
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+% cartouche : titre seul, ou [modele][nom]
+\begin{amUC}[Titre seul]
+  \cusage[at={(0,0)}]{u}{Cas}
+  \systeme{s}{Système}{(u)}
+\end{amUC}
+
+\vspace{1cm}
+\begin{amUC}[Modèle][NomDiag]
+  % boundary/inner-sep + font (avant \systeme)
+  \ucset{boundary/inner-sep=12pt, boundary/font=\small}
+
+  % label de relation dans le fit : la frontiere l'englobe
+  \cusage[at={(0,0)}]{u1}{Cas un}
+  \cusage[below=2cm of u1]{u2}{Cas deux}
+  \rel[style=include]{u1}{u2}
+
+  \systeme{s}{Frontière élargie}{(u1)(u2)(rel-u1-u2)}
+\end{amUC}
+
+\end{document}

@@ -1,0 +1,46 @@
+% Exemple : SUV hybride (HSUV) -- adapte du guide Visual Paradigm
+% Mots-cles : \acteur, \cusage, \systeme, style=include/extend,
+%             acteurs secondaires ancres sur sys.east |- cas
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amUC}[SUV hybride][uc HSUV]
+  \ucset{font=\small}
+
+  % --- acteurs primaires a gauche ---
+  \acteur[at={(0,0)}]{cond}{Conducteur}
+  \acteur[below=2.8cm of cond]{prop}{Propriétaire}
+
+  % --- cas d'utilisation (colonne centrale + extensions a droite) ---
+  \cusage[right=4.5cm of cond]{conduire}{Conduire le véhicule}
+  \cusage[below=1.6cm of conduire]{demarrer}{Démarrer le véhicule}
+  \cusage[below=1.6cm of demarrer]{entretenir}{Entretenir le véhicule}
+  \cusage[below=1.6cm of entretenir]{assurer}{Assurer le véhicule}
+  \cusage[below=1.6cm of assurer]{immat}{Immatriculer le véhicule}
+  \cusage[right=4cm of conduire]{remorquer}{Tracter une remorque}
+  \cusage[right=4cm of demarrer]{clef}{Identifier la clef}
+
+  \systeme{sys}{HSUV}{(conduire)(demarrer)(entretenir)(assurer)(immat)(remorquer)(clef)}
+
+  % --- acteurs secondaires : a droite de la frontiere, face a leur cas ---
+  \acteur[at={($(sys.east |- entretenir)+(1.5cm,0)$)}]{maint}{Mécanicien}
+  \acteur[at={($(sys.east |- assurer)+(1.5cm,0)$)}]{assur}{Assurance}
+  \acteur[at={($(sys.east |- immat)+(1.5cm,0)$)}]{etat}{Préfecture}
+
+  % --- associations ---
+  \rel{cond}{conduire}
+  \rel{prop}{entretenir}
+  \rel{prop}{assurer}
+  \rel{prop}{immat}
+  \rel{maint}{entretenir}
+  \rel{assur}{assurer}
+  \rel{etat}{immat}
+
+  % --- include : conduire exige le demarrage, qui exige la clef ---
+  \rel[style=include]{conduire}{demarrer}
+  \rel[style=include]{demarrer}{clef}
+
+  % --- extend : la remorque etend la conduite ---
+  \rel[style=extend]{remorquer}{conduire}
+\end{amUC}
+\end{document}

@@ -1,0 +1,28 @@
+% Exemple : positionnement bord-a-bord (defaut) vs centre-a-centre (on grid)
+% Mots-cles : \tikzset{on grid}, positioning centre-a-centre
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+% --- bord a bord (defaut) ---
+\begin{amUC}[Bord à bord]
+  \ucset{font=\small}
+  \acteur[at={(0,0)}]{a1}{Client}
+  \cusage[below=4.2cm of a1]{u1}{Retirer de l'argent}
+  \cusage[right=6cm of u1]{u2}{Consulter le solde}
+  \systeme{sys}{DAB}{(u1)(u2)}
+  \rel{a1}{u1}
+  \rel[style=include]{u1}{u2}
+\end{amUC}
+\hspace{8mm}
+% --- centre a centre : \tikzset{on grid} ---
+\begin{amUC}[Centre à centre (\texttt{on grid})]
+  \ucset{font=\small}
+  \tikzset{on grid}
+  \acteur[at={(0,0)}]{a1}{Client}
+  \cusage[below=4.2cm of a1]{u1}{Retirer de l'argent}
+  \cusage[right=6cm of u1]{u2}{Consulter le solde}
+  \systeme{sys}{DAB}{(u1)(u2)}
+  \rel{a1}{u1}
+  \rel[style=include]{u1}{u2}
+\end{amUC}
+\end{document}

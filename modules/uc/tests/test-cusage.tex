@@ -1,0 +1,29 @@
+% Test : cas d'utilisation (\cusage) -- dimensions + compartiment
+%  ucase/width, ucase/height (globaux), ucwidth/ucheight (locaux),
+%  ucxpoint=<texte> : ellipse coupee + «extension points»
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\begin{amUC}[Dimensions]
+  \ucset{ucase/width=3cm, ucase/height=1.5cm}
+
+  \cusage[at={(0,0)}]{u1}{Taille globale}
+  \cusage[below=2cm of u1, ucwidth=4.5cm]{u2}{Largeur locale plus grande}
+  \cusage[below=2cm of u2, ucheight=2cm]{u3}{Hauteur locale}
+\end{amUC}
+
+\vspace{1cm}
+\begin{amUC}[Extension points]
+  \cusage[at={(0,0)}, ucxpoint={appeler la maintenance},
+          ucwidth=4.2cm]{xp}{Alerter d'une fuite}
+
+  % le label «extend» peut etre inclus dans le fit de \systeme
+  \cusage[below=2.5cm of xp]{m}{Assurer la maintenance}
+  \rel[style=extend]{m}{xp}
+
+  \systeme{sys}{Frontière}{(xp)(m)(rel-m-xp)}
+\end{amUC}
+
+\end{document}

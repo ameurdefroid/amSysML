@@ -32,18 +32,18 @@
 
 ## Test scratch outputs
 readme-preview.html
-documentation/figures-src/*.pdf
-tests/*.out
-tests/*.pdf
-documentation/pass*.out
-documentation/docp*.png
-documentation/pg*.png
-documentation/docpage*.png
-documentation/figures-src/fs-*.png
-documentation/figures-src/fp-*.png
+**/figures-src/*.pdf
+**/tests/*.out
+**/tests/*.pdf
+**/doc/pass*.out
+**/doc/docp*.png
+**/doc/pg*.png
+**/doc/docpage*.png
+**/figures-src/fs-*.png
+**/figures-src/fp-*.png
 
 ## Keep figures-src aux out
-documentation/figures-src/*.aux
-documentation/figures-src/*.log
-documentation/figures-src/*.out
+**/figures-src/*.aux
+**/figures-src/*.log
+**/figures-src/*.out
 .vscode/

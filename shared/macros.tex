@@ -31,7 +31,7 @@
 \usepackage{enumitem}
 
 \usepackage{imakeidx}
-\makeindex[name=C, title=Commandes, columns=2, options=-s MEFindex.ist]
+\makeindex[name=C, title=Commandes, columns=2, options=-s ../../../shared/MEFindex.ist]
 \indexsetup{level=\section,toclevel=section}
 
 \usepackage{hyperref}
@@ -113,6 +113,8 @@
         {ù}{{\`u}}1
         {û}{{\^u}}1
         {œ}{{\oe}}1
+        {«}{{\guillemotleft}}1
+        {»}{{\guillemotright}}1
         {À}{{\`A}}1
         {Â}{{\^A}}1
         {Ç}{{\c{C}}}1
@@ -239,7 +241,7 @@ boxsep=0pt,
 colframe=blue!05,
 colback=blue!05,
 overlay={\begin{tcbinvclipframe}\fill[blue!80] ([xshift=-4mm]frame.south west)
-    rectangle node[text=white, font=\sffamily\bfseries\tiny,rotate=90] {STM} ([xshift=0mm]frame.north west);\end{tcbinvclipframe}},
+    rectangle node[text=white, font=\sffamily\bfseries\tiny,rotate=90] {\docModuleTag} ([xshift=0mm]frame.north west);\end{tcbinvclipframe}},
 listing only,
 listing options={style=stmStyleCmd},
   after=\index[C]{#1}%,
@@ -264,7 +266,7 @@ breakable,
 colframe=blue!05,
 colback=blue!05,
 overlay={\begin{tcbinvclipframe}\fill[blue!80] ([xshift=-4mm]frame.south west)
-    rectangle node[text=white, font=\sffamily\bfseries\tiny,rotate=90] {STM} ([xshift=0mm]frame.north west);\end{tcbinvclipframe}},
+    rectangle node[text=white, font=\sffamily\bfseries\tiny,rotate=90] {\docModuleTag} ([xshift=0mm]frame.north west);\end{tcbinvclipframe}},
 listing only,
 listing options={
   style=stmStyle,
@@ -315,6 +317,7 @@ Dimensions. \lstinline[style=stmStyleInLine]{#1 : #2}.
 % Chaque argument est un label ex:<nom> place dans stm.tex.
 % ------------------------------------------------------------
 \providecommand{\exLabel}{Exemples}% redefinir dans la doc anglaise
+\providecommand{\docModuleTag}{STM}% badge des boites code/commande : redefinir avant \input{macros.tex}
 \ExplSyntaxOn
 \NewDocumentCommand{\voirEx}{ m }
  {

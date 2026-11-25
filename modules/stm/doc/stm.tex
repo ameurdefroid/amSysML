@@ -1,6 +1,6 @@
 \documentclass[11pt,a4paper]{article}
 
-\input{macros.tex}
+\input{../../../shared/macros.tex}
 
 \author{Anthony Meurdefroid}
 \date{version 0.1.0}
@@ -87,7 +87,7 @@ suivante fonctionne bien :
   \item déclarer les états et pseudo-états d'abord, du haut vers le bas,
         au placement libre : relatif (\commandBox{below=2cm of A},
         \commandBox{right=3cm of B.east}) ou absolu
-        (\commandBox{at={(x,y)}}) ;
+        (\commandBox{at=(x,y)}) ;
   \item ajouter les transitions ensuite : chaque \commandBox{style} a
         ses clés de réglage (\S\ref{ssec:transitions}) ;
   \item pour les états composites, déclarer les sous-états

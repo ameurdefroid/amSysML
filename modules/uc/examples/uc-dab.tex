@@ -1,0 +1,43 @@
+% Exemple : distributeur automatique de billets (DAB)
+% Mots-cles : \acteur, forme=cube/boite, \cusage, \systeme,
+%             style=include/extend/generalise, ancrage sys.east
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amUC}[Distributeur automatique][uc DAB]
+  \ucset{font=\small}
+
+  % --- acteurs ---
+  \acteur[at={(0,0)}]{client}{Client}
+  \acteur[forme=cube, below=2.6cm of client]{pro}{Client pro}
+
+  % --- cas d'utilisation ---
+  \cusage[right=4.5cm of client]{retirer}{Retirer de l'argent}
+  \cusage[below=1.4cm of retirer]{consulter}{Consulter le solde}
+  \cusage[below=1.4cm of consulter]{deposer}{Déposer un chèque}
+  \cusage[right=3.2cm of retirer]{devise}{Retirer en devise}
+  \cusage[right=3.2cm of consulter]{auth}{S'authentifier}
+
+  \systeme{sys}{DAB}{(retirer)(consulter)(deposer)(devise)(auth)}
+
+  % --- acteur secondaire : a droite de la frontiere, face a son cas ---
+  \acteur[forme=boite, at={($(sys.east |- auth)+(1.5cm,0)$)}]{banque}{Banque}
+
+  % --- associations ---
+  \rel{client}{retirer}
+  \rel{client}{consulter}
+  \rel{client}{deposer}
+  \rel{banque}{auth}
+
+  % --- include : chaque operation exige une authentification ---
+  \rel[style=include]{retirer}{auth}
+  \rel[style=include]{consulter}{auth}
+  \rel[style=include]{deposer}{auth}
+
+  % --- extend : option de retrait en devise ---
+  \rel[style=extend]{devise}{retirer}
+
+  % --- generalisation : le client pro est un client ---
+  \rel[style=generalise]{pro}{client}
+\end{amUC}
+\end{document}

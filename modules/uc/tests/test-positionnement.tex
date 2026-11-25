@@ -1,0 +1,43 @@
+% Test : positionnement des acteurs -- horizontalite des relations
+%  at=(x,y)            : bloc visible (figure+nom) centre sur le point
+%  right=D of <node>   : centre de la figure sur l'ancre -> rel horizontale
+%  \coordinate + of    : ancrage compose (sys.east |- cas)
+%  \tikzset{on grid}   : distances centre-a-centre
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\begin{amUC}[at= vs right=of]
+  \cusage[at={(0,0)}]{u}{Cas}
+
+  % right=of : figure a la hauteur du cas -> trait horizontal
+  \acteur[right=3cm of u]{r}{Droite}
+  \acteur[left=3cm of u]{l}{Gauche}
+  \rel{r}{u}
+  \rel{l}{u}
+\end{amUC}
+
+\vspace{1cm}
+\begin{amUC}[Ancre composée]
+  \cusage[at={(0,0)}]{h}{Haut}
+  \cusage[below=3cm of h]{b}{Bas}
+  \systeme{sys}{Système}{(h)(b)}
+
+  % acteur a droite de la frontiere, a la hauteur de 'b'
+  \coordinate (pb) at (sys.east |- b);
+  \acteur[right=1.5cm of pb]{s}{Secondaire}
+  \rel{s}{b}
+\end{amUC}
+
+\vspace{1cm}
+\begin{amUC}[on grid]
+  \tikzset{on grid}
+  \acteur[at={(0,0)}]{a}{Client}
+  \cusage[right=6cm of a]{u}{Cas}
+
+  % distances centre-a-centre ; le nom reste sous la figure
+  \rel{a}{u}
+\end{amUC}
+
+\end{document}

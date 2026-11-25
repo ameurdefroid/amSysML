@@ -1,0 +1,29 @@
+% Exemple : notation du module uc (acteurs, cas, frontieres, relations)
+% Mots-cles : \acteur, forme=bonhomme/cube/boite, \cusage, \systeme,
+%             \rel, style=assoc/include/extend/generalise
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amUC}[Notation UC]
+  \ucset{font=\small}
+
+  % --- les trois formes d'acteur ---
+  \acteur[at={(0,0)}]{a1}{Client}
+  \acteur[forme=cube, right=5.5cm of a1]{a2}{Fournisseur}
+  \acteur[forme=boite, left=1.2cm of a2]{a3}{Banque}
+
+  % --- cas d'utilisation dans une frontiere ---
+  \cusage[below=1.5cm of a1]{u1}{Retirer de l'argent}
+  \cusage[right=2.4cm of u1]{u2}{Consulter le solde}
+  \cusage[below=1.5cm of u2]{u3}{Retirer en devise}
+
+  \systeme{sys}{DAB}{(u1)(u2)(u3)}
+
+  % --- relations ---
+  \rel{a1}{u1}
+  \rel{a2}{u2}
+  \rel[style=include]{u1}{u2}
+  \rel[style=extend]{u3}{u2}
+  \rel[style=generalise]{a3}{a2}
+\end{amUC}
+\end{document}

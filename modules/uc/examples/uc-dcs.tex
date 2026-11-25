@@ -1,0 +1,51 @@
+% Exemple : reseau de froid urbain multi-centrales (DCS)
+%           -- d'apres Dalvia & al., ECOS 2020, fig. 4
+% Mots-cles : \acteur, \cusage, \systeme, style=generalise, ortho=v,
+%             ucxpoint, style=extend, label de rel dans le fit,
+%             acteurs secondaires ancres par \coordinate
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amUC}[Cas haut niveau][DCS]
+  \ucset{font=\small}
+
+  % --- acteur principal + specialisations (gauche) ---
+  \acteur[at={(0,0)}]{user}{Utilisateur}
+  \acteur[at={($(user)+(-1.5,-3.6)$)}]{res}{Résidentiel}
+  \acteur[at={($(user)+(1.5,-3.6)$)}]{com}{Commercial}
+
+  % --- cas d'utilisation (colonne centrale) ---
+  \cusage[above right=2cm and 4.5cm of user]{froid}{Fournir le froid}
+  \cusage[below=1.5cm of froid]{temp}{Surveiller la température de l'eau glacée}
+  \cusage[below=1.5cm of temp]{seq}{Séquencer les groupes froid}
+  \cusage[below=1.6cm of seq, ucxpoint={appeler la maintenance},
+          ucwidth=4.2cm]{alerte}{Alerter d'une fuite de frigorigène}
+  \cusage[below=2.1cm of alerte]{maintuc}{Assurer la maintenance}
+
+  % --- relations a label AVANT la frontiere : le noeud label
+  %     (rel-<a>-<b>) peut alors entrer dans le fit de \systeme,
+  %     meme convention que les transitions dans amSTM ---
+  \rel{user}{froid}
+  \rel{user}{alerte}
+  \rel[style=generalise, ortho=v]{res}{user}
+  \rel[style=generalise, ortho=v]{com}{user}
+  \rel[style=extend, mirror=true]{maintuc}{alerte}[\ucst{extend}\\(appeler la maintenance)]
+
+  % --- frontiere : (rel-maintuc-alerte) inclus -> «extend» a l'interieur ---
+  \systeme{sys}{DCS multi-centrales}%
+          {(froid)(temp)(seq)(alerte)(maintuc)(rel-maintuc-alerte)}
+
+  % --- acteurs secondaires : ancres sur sys.east a la hauteur de leur
+  %     cas via une coordonnee nommee (of= n'accepte pas $(...)$) ---
+  \coordinate (pctrl) at (sys.east |- temp);
+  \coordinate (poper) at (sys.east |- maintuc);
+  \acteur[right=1.9cm of pctrl]{ctrl}{Contrôleur}
+  \acteur[right=1.9cm of poper]{oper}{Opérateur\\ de maintenance}
+
+  % --- associations des acteurs secondaires ---
+  \rel{ctrl}{froid}
+  \rel{ctrl}{temp}
+  \rel{ctrl}{seq}
+  \rel{oper}{maintuc}
+\end{amUC}
+\end{document}

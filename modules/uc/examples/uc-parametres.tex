@@ -1,0 +1,25 @@
+% Exemple : parametres globaux (\ucset) et surcharges locales
+% Mots-cles : \ucset{actor/width,height,outer-sep,label-sep},
+%             ucase/width,height, boundary/inner-sep, diagram/margin,
+%             ucwidth=, ucheight=, rel/{mirror,labelpos,font}, \ucst
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+% --- reglages globaux : valables pour tout ce qui suit ---
+\ucset{actor/height=1.9cm, actor/label-sep=4pt, actor/outer-sep=4pt,
+       ucase/width=3.2cm, ucase/height=1.4cm,
+       boundary/inner-sep=6mm, boundary/font=\itshape,
+       rel/font=\footnotesize, diagram/margin=6mm}
+\begin{amUC}[Paramètres]
+  \acteur[at={(0,0)}]{a1}{Client}
+  \cusage[right=4cm of a1]{u1}{Payer}
+  % surcharges locales : ucwidth= / ucheight= pour ce cas seulement
+  \cusage[ucwidth=4.5cm, ucheight=1.9cm, below=1.6cm of u1]{u2}{Cas plus grand}
+  \systeme{sys}{Boutique}{(u1)(u2)}
+  \rel{a1}{u1}
+  \rel[style=include]{u1}{u2}
+  % mirror : label de l'autre cote ; labelpos : position sur le trait ;
+  % argument label : remplace le stereotype automatique
+  \rel[style=extend, mirror=true, labelpos=0.3]{u2}{u1}[\ucst{extend}~(promo)]
+\end{amUC}
+\end{document}
