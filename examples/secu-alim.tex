@@ -3,15 +3,15 @@
 \usepackage{amSysML}
 \begin{document}
 \begin{amSTM}[Machine à État][STM Sécu alim]
-  \stmset{state/width=3.5cm, font=\small}
+  \stmset{state/width=4cm, font=\small}
 
   % --- Pseudo-etat initial ---
   \source[at={(0,0)}]{src}
 
   % --- Etats ---
   \etat[below=1cm of src]{att1}{Attente du 1er seuil d'effort}[]
-  \etat[below=2cm of att1]{att2}{Attente du 2ème seuil d'effort}[]
-  \etat[below=2cm of att2, width=10cm]{defaut}{Mise en défaut}[%
+  \etat[below=2.5cm of att1]{att2}{Attente du 2ème seuil d'effort}[]
+  \etat[below=2.5cm of att2, width=9cm]{defaut}{Mise en défaut}[%
   entry={Arrêt de la chaudière [alim:=0]; Alarme allumé [alarme:=1]},
   exit={Redémarrage de la chaudière [alim:=1]; Alarme éteinte [alarme:=0]}%
   ]
@@ -21,11 +21,11 @@
   \transition[style=straight]{att1.south}{att2.north}[event={Dépassement seuil d'effort}, guard={effort=1}]
   \transition[style=straight]{att2.south}{defaut.north}[event={Dépassement seuil d'effort}, guard={effort=1}]
 
-  % at(60s) : att2 -> att1 par la gauche
-  \transition[style=angle, anglekind=vh, mirror=true]{att2.west}{att1.west}[event={at (60s)}]
+  % at(60s) : att2 -> att1, retour par la gauche
+  \transition[style=orthogonal, orthstart=h, detour=-1.2cm]{att2.west}{att1.west}[event={at (60s)}]
 
-  % Acquitement : defaut -> att1 par la droite
-  \transition[style=angle, anglekind=vh]{defaut.east}{att1.east}[event={Acquitement}]
+  % Acquitement : defaut -> att1, retour par la droite
+  \transition[style=orthogonal, orthstart=h, detour=1.2cm]{defaut.east}{att1.east}[event={Acquitement}]
 
 \end{amSTM}
 \end{document}
