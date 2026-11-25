@@ -1,0 +1,319 @@
+\documentclass[11pt,a4paper]{article}
+\def\docModuleTag{UC}
+\input{../../../shared/macros.tex}
+\renewcommand{\exLabel}{Examples}
+
+\author{Anthony Meurdefroid}
+\date{version 0.1.1}
+\title{Package \texttt{amSysML} --- module \texttt{uc}\\
+       \large SysML use case diagrams (uc) in Ti\emph{k}Z}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% ================================================================
+\section{Package description}
+% ================================================================
+
+\subsection{What does this package do?}
+
+\paragraph[Obj]{Goals}
+The \commandBox{amSysML\_UC} module of the \texttt{amSysML} package
+covers \textbf{use case diagrams} (noted \texttt{uc} in SysML/UML):
+actors (stickman, 3D cube, «actor» box), use-case ellipses with an
+optional «extension points» compartment, system boundary, associations
+and «include»/«extend»/generalization relations. The diagram is coded:
+elements are described by simple commands with relative node placement
+(\commandBox{right=2cm of uc}, \commandBox{below=2cm of a},
+\commandBox{at=(x,y)}...) and various relation styles (straight,
+horizontal or vertical orthogonal).
+
+This documentation only covers the \texttt{uc} module; each module of
+the package has its own documentation (see \texttt{stm\_english.pdf}
+for the \texttt{stm} module).
+
+\paragraph[Lim]{Limitations}
+Node placement remains \emph{manual}: unlike a SysML modeler, nothing
+automatically reorganizes the diagram. The usual workflow is
+«~code -- compile -- fix~». Relations follow predefined paths
+(straight or single-segment staircase); more complex links are built
+by chaining intermediate \cs{coordinate} points.
+
+\subsection{Installation}
+
+The module is made of two files:
+\begin{itemize}
+  \item \commandBox{amSysML.sty}: entry point, loads common
+        dependencies then available modules;
+  \item \commandBox{modules/uc/amSysML\_UC.sty}: all the use case
+        diagram commands.
+\end{itemize}
+
+The easiest way is to copy these files into your personal
+\texttt{texmf} tree, for example under
+\commandBox{<texmf>/tex/latex/amPackage/} (MiK\TeX{}:
+\texttt{texmf} = \texttt{\%APPDATA\%\textbackslash MiKTeX\textbackslash texmf}
+usually), then refresh the file name database
+(\commandBox{texhash} or via the MiK\TeX{} console). Alternatively, just
+place them next to your \texttt{.tex} document.
+
+Loading the package:
+\begin{codeSTM}
+\usepackage{amSysML}
+\end{codeSTM}
+
+\subsection{Methodology}
+
+To avoid spending hours tuning placements, the following strategy
+works well:
+\begin{itemize}
+  \item sketch the diagram by hand first, with actors and use cases
+        on a grid;
+  \item declare use cases and actors first, with free placement:
+        relative (\commandBox{right=3cm of u1},
+        \commandBox{below=2cm of u2}) or absolute
+        (\commandBox{at=(x,y)});
+  \item declare labeled relations (\commandBox{include},
+        \commandBox{extend}) \emph{before} \cs{systeme} if their labels
+        must be inside the boundary (labels are named
+        \commandBox{rel-<a>-<b>} and can appear in the fit list,
+        \S\ref{ssec:systeme});
+  \item draw \cs{systeme} \emph{after} the use cases it wraps;
+  \item anchor secondary actors on the boundary through a named
+        coordinate \commandBox{(sys.east |- case)}
+        (\S\ref{ssec:positionnement});
+  \item fine-tune with \commandBox{mirror} and \commandBox{labelpos}
+        if a label overlaps a line.
+\end{itemize}
+
+% ================================================================
+\section{Command list}
+% ================================================================
+
+\subsection{The \texttt{amUC} environment}
+
+Every diagram is composed inside the \commandBox{amUC} environment,
+which wraps a \commandBox{tikzpicture} and draws around the content
+the diagram frame with its cartouche in the top-left corner.
+
+\begin{commande}{environnement amUC}
+\begin{amUC}[<title>]
+  ...diagram commands...
+\end{amUC}
+\end{commande}
+
+The cartouche then shows only \commandBox{<title>}. The normalized
+header \commandBox{uc [model] name} is obtained with a second
+optional argument:
+
+\begin{commande}{environnement amUC}
+\begin{amUC}[<model element>][<diagram name>]
+  ...
+\end{amUC}
+\end{commande}
+
+Example:
+\begin{codeSTM}
+\begin{amUC}[DCS Block][High-level Use Cases]
+\end{codeSTM}
+prints the cartouche \commandBox{uc [DCS Block] High-level Use Cases}.
+
+\listeParam{%
+{diagram/margin//margin between content and frame (default \commandBox{5mm})},%
+{diagram/font//cartouche font}%
+}
+\voirEx{uc-notation,uc-dab}
+
+\subsection{Global configuration: \cs{ucset}}
+\label{ssec:ucset}
+
+\begin{commande}{\textbackslash ucset\{<keys>\}}
+\ucset{<key>=<value>, ...}
+\end{commande}
+
+All module defaults live in the \commandBox{/uc} dictionary and can be
+changed at any time:
+
+\listeParam{%
+{actor/width//width (and cube diameter) of actor figures},%
+{actor/height//stickman height},%
+{actor/label-sep//figure-name spacing},%
+{actor/outer-sep//relation attachment margin around the actor block},%
+{actor/font, actor/forme//name font; default shape},%
+{ucase/width, ucase/height//\commandBox{text width} and minimum height of ellipses},%
+{ucase/font//use-case font},%
+{boundary/inner-sep//boundary inner margin},%
+{boundary/font//boundary title font},%
+{rel/font//relation label font},%
+{diagram/margin, diagram/font//frame margin and cartouche font}%
+}
+\voirEx{uc-parametres}
+
+\subsection{Actors: \cs{acteur}}
+\label{ssec:acteur}
+
+\begin{commande}{\textbackslash acteur[<options>]\{<name>\}\{<label>\}}
+\acteur[<node options>]{<name>}{<label>}
+\end{commande}
+
+Draws a SysML actor: a figure and its name \emph{below} (UML
+convention). Three shapes:
+
+\listeParam{%
+{forme=bonhomme//stickman (default, human actor)},%
+{forme=cube//cavalier-perspective 3D cube (non-human actor)},%
+{forme=boite//«actor» stereotyped rectangle with the name inside}%
+}
+
+The actor is actually a \commandBox{fit} block wrapping three
+sub-nodes: \commandBox{<name>-fig} (the figure),
+\commandBox{<name>-lab} (the name) and a symmetric invisible phantom.
+Practical consequences:
+\begin{itemize}
+  \item since the block is symmetric around the figure, relative
+        placements (\commandBox{right=of}, \commandBox{below=of}) align
+        the \emph{figure center} on the reference anchor: relations
+        stay horizontal/vertical;
+  \item with absolute \commandBox{at=(x,y)} placement, the
+        \emph{visible block} (figure+name) is centered on the point;
+  \item relations attach to the full block border: they never cross
+        the name.
+\end{itemize}
+
+\voirEx{uc-notation,uc-parametres}
+
+\subsection{Use cases: \cs{cusage}}
+\label{ssec:cusage}
+
+\begin{commande}{\textbackslash cusage[<options>]\{<name>\}\{<label>\}}
+\cusage[<node options>]{<name>}{<label>}
+\end{commande}
+
+Use-case ellipse. Local keys overriding global values:
+
+\listeParam{%
+{ucwidth=<dim>//local \commandBox{text width} (overrides \commandBox{ucase/width})},%
+{ucheight=<dim>//local minimum height (overrides \commandBox{ucase/height})},%
+{ucxpoint=<text>//«extension points» compartment: the ellipse is cut
+ by a chord and the compartment shows the extension}%
+}
+
+With \commandBox{ucxpoint}, do not force \commandBox{ucheight}: the
+compartment auto-sizes the ellipse.
+\voirEx{uc-dcs,uc-parametres}
+
+\subsection{Relations: \cs{rel}}
+\label{ssec:rel}
+
+\begin{commande}{\textbackslash rel[<keys>]\{<a>\}\{<b>\}[<label>]}
+\rel[style=<s>]{<a>}{<b>}[<optional label>]
+\end{commande}
+
+\listeParam{%
+{style=assoc//solid line, no arrow (default)},%
+{style=include//dashed arrow, automatic «include» stereotype},%
+{style=extend//dashed arrow, automatic «extend» stereotype},%
+{style=generalise//hollow-triangle arrow (child $\to$ parent)},%
+{ortho=h|v//staircase path (horizontal-vertical-horizontal or
+ vertical-horizontal-vertical) instead of a straight line},%
+{mirror=true//label on the other side of the line},%
+{labelpos=0..1//label position along the line (default \commandBox{0.5})},%
+{<label>//overrides the automatic stereotype (example below)}%
+}
+
+\begin{codeSTM}
+\rel[style=extend, mirror=true]{maintuc}{alerte}[\ucst{extend}\\(call)]
+\end{codeSTM}
+
+The label node is named \commandBox{rel-<a>-<b>} (same convention as
+\commandBox{trans-<src>-<dst>} of the \texttt{stm} module): it can be
+used as an anchor or included in the \cs{systeme} fit list.
+
+\voirEx{uc-notation,uc-dab,uc-dcs}
+
+\subsection{System boundary: \cs{systeme}}
+\label{ssec:systeme}
+
+\begin{commande}{\textbackslash systeme\{<name>\}\{<title>\}\{<fit list>\}}
+\systeme{sys}{Title}{(u1)(u2)(rel-u1-u2)}
+\end{commande}
+
+Draws the boundary rectangle around the listed nodes (background
+layer). Use cases must be declared \emph{before}; the list is in the
+\commandBox{(n1)(n2)(n3)} format. The top of the boundary reserves the
+title height + one baseline skip above the first element.
+
+For a relation label (e.g. «extend») to be inside the boundary:
+declare the \cs{rel} \emph{before} \cs{systeme} then add its
+\commandBox{rel-<a>-<b>} node to the fit list.
+
+\listeParam{%
+{boundary/inner-sep//inner margin around content},%
+{boundary/font//title font}%
+}
+\voirEx{uc-dcs,uc-hsuv}
+
+\subsection{Stereotypes: \cs{ucst}}
+
+\begin{commande}{\textbackslash ucst\{<name>\}}
+\ucst{extend}  % prints «extend»
+\end{commande}
+
+Typesets a stereotype in guillemets «~»~«~» independently of the font
+encoding.
+
+\subsection{Placement and horizontality}
+\label{ssec:positionnement}
+
+Two recurring situations:
+
+\paragraph{Anchoring on the boundary at a case's height.}
+\commandBox{of=} only accepts a node \emph{name}, not a
+\commandBox{\$(...)\$} expression. Use a named coordinate:
+\begin{codeSTM}
+\coordinate (pctrl) at (sys.east |- temp);
+\acteur[right=1.9cm of pctrl]{ctrl}{Controller}
+\rel{ctrl}{temp}   % guaranteed horizontal line
+\end{codeSTM}
+
+\paragraph{Center-to-center distances.}
+By default \commandBox{below=2cm of u} measures \emph{border to
+border}. The \commandBox{on grid} key (via \cs{tikzset}) switches all
+distances to \emph{center to center} (the actor name stays correctly
+below the figure).
+\voirEx{uc-on-grid,uc-dcs}
+
+% ================================================================
+\section{Complete examples}
+% ================================================================
+
+\subsection{Notation catalog}
+\label{ex:uc-notation}
+\exempleDoc{uc-notation}{28}
+
+\subsection{Automated teller machine}
+\label{ex:uc-dab}
+\exempleDoc{uc-dab}{42}
+
+\subsection{Hybrid SUV (secondary actors)}
+\label{ex:uc-hsuv}
+\exempleDoc{uc-hsuv}{45}
+
+\subsection{Border-to-border vs \commandBox{on grid} placement}
+\label{ex:uc-on-grid}
+\exempleDoc{uc-on-grid}{27}
+
+\subsection{Global and local settings (\cs{ucset})}
+\label{ex:uc-parametres}
+\exempleDoc{uc-parametres}{24}
+
+\subsection{Multi-plant district cooling system (DCS)}
+\label{ex:uc-dcs}
+\exempleDoc{uc-dcs}{50}
+
+\printindex[C]
+
+\end{document}

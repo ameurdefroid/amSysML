@@ -145,7 +145,7 @@ Copier `amSysML.sty` et les `.sty` de `modules/*/` (`amSysML_STM.sty`, `amSysML_
 Each module ships its own documentation — see `modules/*/doc/` :
 
 - `stm` : [stm.pdf](./modules/stm/doc/stm.pdf) (fr) / [stm_english.pdf](./modules/stm/doc/stm_english.pdf) (en)
-- `uc` : [uc.pdf](./modules/uc/doc/uc.pdf)
+- `uc` : [uc.pdf](./modules/uc/doc/uc.pdf) (fr) / [uc_english.pdf](./modules/uc/doc/uc_english.pdf) (en)
 
 ## Tests
 
