@@ -237,6 +237,31 @@ listing options={
   after=\index[C]{#1}%,
     }
 
+% Environnement "codeSTM" : bloc de code encadre avec puce STM,
+% cassable proprement entre les lignes (contrairement a commande).
+\newtcblisting{codeSTM}{
+enhanced,
+notitle,
+before=\noindent,
+boxrule=0.pt,
+top=1mm,
+bottom=1mm,
+right=2mm,
+left=4mm,
+arc=0pt,
+boxsep=0pt,
+breakable,
+colframe=blue!05,
+colback=blue!05,
+overlay={\begin{tcbinvclipframe}\fill[blue!80] ([xshift=-4mm]frame.south west)
+    rectangle node[text=white, font=\sffamily\bfseries\tiny,rotate=90] {STM} ([xshift=0mm]frame.north west);\end{tcbinvclipframe}},
+listing only,
+listing options={
+  style=stmStyle,
+  numbers=none
+  },
+}
+
 % ------------------------------------------------------------
 % Boite "dimensions" (tailles par defaut des pseudo-etats)
 % ------------------------------------------------------------
