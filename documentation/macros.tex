@@ -18,6 +18,7 @@
 \usepackage{multicol}
 
 \usepackage[left=2cm,right=2cm,top=2cm,bottom=2cm]{geometry}
+\raggedbottom
 
 \usepackage{listings}
 \usepackage[]{xcolor}
@@ -60,7 +61,7 @@
   stringstyle=\color{red},
   showstringspaces=false,
   breaklines=true,
-  breakatwhitespace=true,
+  postbreak=\mbox{\textcolor{gray}{$\hookrightarrow$}\space},
   tabsize=4,
   captionpos=b,
   backgroundcolor=\color{blue!05},
@@ -76,7 +77,6 @@
   stringstyle=\color{red},
   showstringspaces=false,
   breaklines=true,
-  breakatwhitespace=true,
   tabsize=4,
   captionpos=b,
   backgroundcolor=\color{blue!05},
@@ -262,16 +262,14 @@ Dimensions. \lstinline[style=stmStyleInLine]{#1 : #2}.
 % ------------------------------------------------------------
 % \exempleDoc{<nom>}{<lastline>}
 % Affiche le code de examples/<nom>.tex (sans le preambule ni
-% \end{document}) a gauche et le rendu figures/<nom>.pdf a droite.
+% \end{document}) pleine largeur, puis le rendu figures/<nom>.pdf
+% centre en dessous. La boite est cassable entre les lignes.
 % ------------------------------------------------------------
 \newcommand{\exempleDoc}[2]{
 \begin{exempleLiaisonBox}
-\begin{minipage}{0.55\textwidth}
 \lstinputlisting[style=stmStyle,firstline=5,lastline=#2]{../examples/#1.tex}
-\end{minipage}\hfill
-\begin{minipage}{0.43\textwidth}
-\centering
-\includegraphics[width=\linewidth]{figures/#1.pdf}
-\end{minipage}
+\begin{center}
+\includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{figures/#1.pdf}
+\end{center}
 \end{exempleLiaisonBox}
 }

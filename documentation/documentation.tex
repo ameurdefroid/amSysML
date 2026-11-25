@@ -19,13 +19,18 @@
 \subsection{Que fait ce package ?}
 
 \paragraph[Obj]{Objectifs}
-Le package \texttt{amSysML} permet de tracer des \textbf{diagrammes
-d'états-transitions} (state machine diagrams, notés \texttt{stm} dans
-SysML) directement en \LaTeX{} grâce à Ti\emph{k}Z. On code le diagramme :
-états, transitions, pseudo-états, régions orthogonales et annotations
-sont décrits par des commandes simples, avec un placement relatif des
-nœuds (\commandBox{below=2cm of A}, etc.) et des styles de flèches
-variés (droit, courbe, orthogonal, angle, boucle).
+Le package \texttt{amSysML} est une \emph{collection} de modules
+Ti\emph{k}Z pour tracer des diagrammes SysML directement en \LaTeX{}.
+À ce jour, seul le module \commandBox{amSysML\_STM} est implémenté : il
+couvre les \textbf{diagrammes d'états-transitions} (state machine
+diagrams, notés \texttt{stm} dans SysML). L'architecture est prévue pour
+accueillir d'autres types de diagrammes au fil du temps
+(\commandBox{bdd}, \commandBox{ibd}, \commandBox{req},
+\commandBox{uc}...). On code le diagramme : états, transitions,
+pseudo-états, régions orthogonales et annotations sont décrits par des
+commandes simples, avec un placement relatif des nœuds
+(\commandBox{below=2cm of A}, etc.) et des styles de flèches variés
+(droit, courbe, orthogonal, angle, boucle).
 
 \paragraph[Lim]{Limitations}
 Le placement des nœuds reste \emph{manuel} : contrairement à un modeleur
@@ -41,10 +46,13 @@ couverts à ce jour.
 Le package est composé de deux fichiers :
 \begin{itemize}
   \item \commandBox{amSysML.sty} : point d'entrée, charge les
-        dépendances puis \commandBox{amSysML\_STM.sty} ;
+        dépendances communes puis les modules disponibles
+        (\commandBox{amSysML\_STM.sty} aujourd'hui) ;
   \item \commandBox{amSysML\_STM.sty} : l'ensemble des commandes du
         diagramme d'états.
 \end{itemize}
+Les futurs modules seront des fichiers \commandBox{amSysML\_<type>.sty}
+chargés par le point d'entrée.
 
 Le plus simple est de copier ces deux fichiers dans votre arborescence
 personnelle \texttt{texmf}, par exemple sous
@@ -103,8 +111,8 @@ cadre du diagramme SysML avec son cartouche en haut à gauche.
 \end{commande}
 
 Le cartouche affiche alors \commandBox{<titre>}. Pour l'en-tête SysML
-normalisé \commandBox{stm [<element de modele>] <nom du diagramme>},
-utiliser le second argument optionnel :
+normalisé de la forme \commandBox{stm [modele] nom}, utiliser le
+second argument optionnel :
 
 \begin{commande}{environnement amSTM!cartouche SysML}
 \begin{amSTM}[<element de modele>][<nom du diagramme>]
@@ -112,8 +120,11 @@ utiliser le second argument optionnel :
 \end{amSTM}
 \end{commande}
 
-Exemple : \codeBox{\begin{amSTM}[Bloc Distributeur][cycle nominal]}
-affiche \commandBox{stm [Bloc Distributeur] cycle nominal}.
+Exemple :
+\begin{lstlisting}[style=stmStyle,numbers=none]
+\begin{amSTM}[Bloc Distributeur][cycle nominal]
+\end{lstlisting}
+affiche le cartouche \commandBox{stm [Bloc Distributeur] cycle nominal}.
 
 \listeParam{%
 {diagram/margin//marge entre le contenu et le cadre (défaut \commandBox{5mm})},%
@@ -251,9 +262,12 @@ source selon \commandBox{orthstart}.
             mirror=true]{s2.west}{s1.west}[event={at (60s)}]
 \end{lstlisting}
 
-avec \commandBox{orthstart=h}, une valeur négative détourne par la
-gauche, positive par la droite ; avec \commandBox{orthstart=v}, par le
-bas ou le haut.
+\begin{itemize}
+  \item avec \commandBox{orthstart=h} : négative détourne par la
+        gauche, positive par la droite ;
+  \item avec \commandBox{orthstart=v} : négative par le bas,
+        positive par le haut.
+\end{itemize}
 
 \subsubsection{Nœuds de transition nommés}
 \label{sssec:transnodes}
@@ -281,7 +295,7 @@ crochet reçoit le placement/options de nœud habituelles :
 \end{commande}
 
 \begin{center}
-\includegraphics[width=0.8\linewidth]{figures/fig-pseudostates.pdf}
+\includegraphics[width=\linewidth]{figures/fig-pseudostates.pdf}
 \end{center}
 
 \begin{itemize}
@@ -294,15 +308,6 @@ crochet reçoit le placement/options de nœud habituelles :
   \item \cs{shallowhistory} : historique superficiel (cercle \textbf{H}) ;
   \item \cs{deephistory} : historique profond (cercle \textbf{H*}).
 \end{itemize}
-
-\dims{source}{size=3.5mm}
-\dims{puits}{size=5mm, inner-size=3.15mm}
-\dims{junction}{size=3.5mm}
-\dims{terminate}{size=4.5mm}
-\dims{entrypoint}{size=4.5mm}
-\dims{exitpoint}{size=5mm}
-\dims{shallowhistory}{size=6mm}
-\dims{deephistory}{size=7mm}
 
 \subsubsection{Divergence et convergence : \cs{fork},
 \cs{join}, \cs{choice}}
@@ -321,11 +326,6 @@ crochet reçoit le placement/options de nœud habituelles :
 {hauteur//dimension longitudinale (vide = valeur /stm par défaut)},%
 {largeur//épaisseur de la barre (ou dimension du losange)}%
 }
-
-\dims{fork vertical}{hauteur=3cm, largeur=1.5mm}
-\dims{fork horizontal}{hauteur=1.5mm, largeur=3cm}
-\dims{choice vertical}{hauteur=1.2cm, largeur=0.8cm}
-\dims{choice horizontal}{hauteur=0.8cm, largeur=1.2cm}
 
 \subsection{États composites : \cs{composite}}
 \label{ssec:composite}

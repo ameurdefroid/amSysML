@@ -1,38 +1,35 @@
 % Figure documentation : catalogue des pseudo-etats
 % Compile -> figures/fig-pseudostates.pdf
-\documentclass{article}
-\usepackage[margin=1cm]{geometry}
+\documentclass{standalone}
 \usepackage{amSysML}
-\pagestyle{empty}
 \begin{document}
-\centering
 \begin{tikzpicture}
   % Ligne 1
   \source[at={(0,0)}]{src}
   \node[below=0.6cm of src, font=\ttfamily\scriptsize, align=center] {\textbackslash source\\état initial};
-  \puits[at={(3.2,0)}]{p}
+  \puits[at={(3.6,0)}]{p}
   \node[below=0.6cm of p, font=\ttfamily\scriptsize, align=center] {\textbackslash puits\\état final};
-  \junction[at={(6.4,0)}]{j}
+  \junction[at={(7.2,0)}]{j}
   \node[below=0.6cm of j, font=\ttfamily\scriptsize, align=center] {\textbackslash junction\\jonction};
-  \terminate[at={(9.6,0)}]{t}
+  \terminate[at={(10.8,0)}]{t}
   \node[below=0.6cm of t, font=\ttfamily\scriptsize, align=center] {\textbackslash terminate\\arrêt};
   % Ligne 2
   \entrypoint[at={(0,-2.8)}]{ep}
   \node[below=0.6cm of ep, font=\ttfamily\scriptsize, align=center] {\textbackslash entrypoint\\entrée};
-  \exitpoint[at={(3.2,-2.8)}]{xp}
+  \exitpoint[at={(3.6,-2.8)}]{xp}
   \node[below=0.6cm of xp, font=\ttfamily\scriptsize, align=center] {\textbackslash exitpoint\\sortie};
-  \shallowhistory[at={(6.4,-2.8)}]{sh}
+  \shallowhistory[at={(7.2,-2.8)}]{sh}
   \node[below=0.6cm of sh, font=\ttfamily\scriptsize, align=center] {\textbackslash shallowhistory\\historique};
-  \deephistory[at={(9.6,-2.8)}]{dh}
+  \deephistory[at={(10.8,-2.8)}]{dh}
   \node[below=0.6cm of dh, font=\ttfamily\scriptsize, align=center] {\textbackslash deephistory\\historique prof.};
   % Ligne 3
   \choice[at={(0,-5.6)}, orientation=horizontal]{c}
   \node[below=0.9cm of c, font=\ttfamily\scriptsize, align=center] {\textbackslash choice\\choix};
-  \fork[at={(3.2,-5.6)}, orientation=horizontal, largeur=1.5cm]{f}
+  \fork[at={(3.6,-5.6)}, orientation=horizontal, largeur=1.5cm]{f}
   \node[below=0.9cm of f, font=\ttfamily\scriptsize, align=center] {\textbackslash fork\\divergence};
-  \join[at={(6.4,-5.6)}, orientation=horizontal, largeur=1.5cm]{jn}
+  \join[at={(7.2,-5.6)}, orientation=horizontal, largeur=1.5cm]{jn}
   \node[below=0.9cm of jn, font=\ttfamily\scriptsize, align=center] {\textbackslash join\\convergence};
-  \fork[at={(9.6,-5.6)}, orientation=vertical, hauteur=1.5cm]{fv}
+  \fork[at={(10.8,-5.6)}, orientation=vertical, hauteur=1.5cm]{fv}
   \node[below=0.9cm of fv, font=\ttfamily\scriptsize, align=center] {\textbackslash fork\\vertical};
 \end{tikzpicture}
 \end{document}

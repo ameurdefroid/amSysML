@@ -32,6 +32,8 @@
 *.bbl
 
 ## Test scratch outputs
+readme-preview.html
+documentation/figures-src/*.pdf
 tests/*.out
 documentation/pass*.out
 documentation/docp*.png

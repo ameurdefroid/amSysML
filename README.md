@@ -3,10 +3,10 @@
 ## Description
 
 ### English
-`amSysML` is a LaTeX package (TikZ based) to draw **SysML state machine diagrams** (`stm` diagrams) directly in your documents: states with `entry/do/exit` compartments, `event [guard] / action` transition labels, pseudo-states (initial, final, junction, choice, fork/join, history, entry/exit points, terminate), composite and orthogonal states, and annotation post-its. Everything is coded — placement is explicit and reproducible.
+`amSysML` is a collection of TikZ-based LaTeX modules to draw **SysML diagrams** directly in your documents. Currently only the `stm` module (`amSysML_STM`) is implemented — **state machine diagrams**: states with `entry/do/exit` compartments, `event [guard] / action` transition labels, pseudo-states (initial, final, junction, choice, fork/join, history, entry/exit points, terminate), composite and orthogonal states, and annotation post-its. The architecture is meant to host other diagram types over time (`bdd`, `ibd`, `req`, `uc`...). Everything is coded — placement is explicit and reproducible.
 
 ### Français
-`amSysML` est un package LaTeX (basé sur TikZ) pour tracer des **diagrammes d'états-transitions SysML** (diagrammes `stm`) directement dans vos documents : états à compartiments `entry/do/exit`, labels de transition `event [guard] / action`, pseudo-états (initial, final, jonction, choix, fork/join, historiques, points d'entrée/sortie, terminate), états composites et orthogonaux, et post-its d'annotation. Tout est codé — le placement est explicite et reproductible.
+`amSysML` est une collection de modules LaTeX basés sur TikZ pour tracer des **diagrammes SysML** directement dans vos documents. Seul le module `stm` (`amSysML_STM`) est implémenté à ce jour — **diagrammes d'états-transitions** : états à compartiments `entry/do/exit`, labels de transition `event [guard] / action`, pseudo-états (initial, final, jonction, choix, fork/join, historiques, points d'entrée/sortie, terminate), états composites et orthogonaux, et post-its d'annotation. L'architecture est prévue pour accueillir d'autres types de diagrammes (`bdd`, `ibd`, `req`, `uc`...). Tout est codé — le placement est explicite et reproductible.
 
 ## Quick Gallery
 > [!TIP]
