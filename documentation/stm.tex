@@ -41,8 +41,7 @@ SysML, rien ne réorganise automatiquement le diagramme. On itère donc
 classiquement «~code -- compile -- corrige~». Les transitions
 empruntent les chemins prédéfinis du package ; les liaisons complexes
 (multi-segments arbitraires) se construisent en chaînant des
-\cs{coordinate} intermédiaires. Seuls les diagrammes \texttt{stm} sont
-couverts à ce jour.
+\cs{coordinate} intermédiaires.
 
 \subsection{Installation}
 
@@ -114,9 +113,9 @@ cadre du diagramme SysML avec son cartouche en haut à gauche.
 \end{amSTM}
 \end{commande}
 
-Le cartouche affiche alors \commandBox{<titre>}. Pour l'en-tête SysML
-normalisé de la forme \commandBox{stm [modele] nom}, utiliser le
-second argument optionnel :
+Le cartouche affiche alors uniquement \commandBox{<titre>}. Pour
+obtenir l'en-tête SysML normalisé \commandBox{stm [modele] nom},
+ajouter le second argument optionnel :
 
 \begin{commande}{environnement amSTM!cartouche SysML}
 \begin{amSTM}[<element de modele>][<nom du diagramme>]
@@ -220,10 +219,10 @@ syntaxe SysML \commandBox{evenement [garde] / action} :
 {style//type de tracé (voir ci-dessous)},%
 {mirror//\commandBox{true} place le label de l'autre côté du chemin},%
 {font//police locale du label},%
-{labelseg//segment porteur du label : \commandBox{1} premier,
-  \commandBox{2} second (\commandBox{style=angle}) ou médian,
-  \commandBox{3} dernier, \commandBox{auto} (défaut) = médian
-  (ou le plus long pour \commandBox{style=angle})},%
+{labelseg//numéro du segment porteur du label : \commandBox{1}
+  sortie, \commandBox{3} arrivée (\commandBox{2} = dernier segment
+  pour \commandBox{style=angle}), \commandBox{auto} (défaut) =
+  segment médian, ou le plus long pour \commandBox{style=angle}},%
 {labelpos//fraction 0..1 du label le long de son segment
   (défaut \commandBox{0.5})},%
 {detour//(orthogonal) sort de la source de la dimension donnée selon

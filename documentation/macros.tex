@@ -11,6 +11,7 @@
 \usepackage{amssymb}
 
 \usepackage{graphicx}
+\usepackage[export]{adjustbox}
 \usepackage{lmodern}
 
 \usepackage{tikz}
@@ -33,6 +34,11 @@
 \indexsetup{level=\section,toclevel=section}
 
 \usepackage{hyperref}
+\pdfstringdefDisableCommands{%
+  \def\cs#1{\textbackslash#1}%
+  \def\commandBox#1{#1}%
+  \def\codeBox#1{#1}%
+}
 
 \usepackage{amSysML}
 
@@ -55,6 +61,10 @@
     angle, loop, postit
   },
   keywordstyle=[2]\color{teal},
+  morekeywords=[3]{begin, end},
+  keywordstyle=[3]\color{purple},
+  aboveskip=0pt,
+  belowskip=0pt,
   basicstyle=\ttfamily\small,
   keywordstyle=\color{blue},
   commentstyle=\color{olive},
@@ -67,6 +77,12 @@
   backgroundcolor=\color{blue!05},
   numbers=left,
   numberstyle=\tiny\color{gray}
+}
+
+% Variante sans numeros pour les petites signatures (env commande)
+\lstdefinestyle{stmStyleCmd}{
+  style=stmStyle,
+  numbers=none
 }
 
 \lstdefinestyle{stmStyleInLine}{
@@ -209,10 +225,12 @@ boxsep=0pt}%
 enhanced,
 notitle,
 before=\noindent,
+before skip=10pt plus 2pt,
+after skip=10pt plus 2pt,
 tcbox raise base,
 boxrule=0.pt,
-top=0mm,
-bottom=0mm,
+top=0.5mm,
+bottom=0.5mm,
 right=0mm,
 left=2mm,
 arc=0pt,
@@ -222,18 +240,7 @@ colback=blue!05,
 overlay={\begin{tcbinvclipframe}\fill[blue!80] ([xshift=-4mm]frame.south west)
     rectangle node[text=white, font=\sffamily\bfseries\tiny,rotate=90] {STM} ([xshift=0mm]frame.north west);\end{tcbinvclipframe}},
 listing only,
-listing options={
-  language=TeX,
-  basicstyle=\ttfamily\small,
-  keywordstyle=\color{blue},
-  commentstyle=\color{olive},
-  stringstyle=\color{red},
-  showstringspaces=false,
-  breaklines=true,
-  breakatwhitespace=true,
-  tabsize=4,
-  captionpos=b,
-  },
+listing options={style=stmStyleCmd},
   after=\index[C]{#1}%,
     }
 
@@ -246,8 +253,8 @@ before=\noindent,
 before skip=10pt plus 2pt,
 after skip=10pt plus 2pt,
 boxrule=0.pt,
-top=1mm,
-bottom=1mm,
+top=0.5mm,
+bottom=0.5mm,
 right=2mm,
 left=4mm,
 arc=0pt,
@@ -296,7 +303,7 @@ Dimensions. \lstinline[style=stmStyleInLine]{#1 : #2}.
 \begin{exempleLiaisonBox}
 \lstinputlisting[style=stmStyle,firstline=5,lastline=#2]{../examples/#1.tex}
 \begin{center}
-\includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{figures/#1.pdf}
+\includegraphics[max width=\linewidth,max height=0.72\textheight]{figures/#1.pdf}
 \end{center}
 \end{exempleLiaisonBox}
 }
