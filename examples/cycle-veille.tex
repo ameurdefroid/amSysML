@@ -1,0 +1,29 @@
+% Exemple : cycle veille/actif/pause -- styles curve et pseudo-etat junction
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amSTM}[Cycle veille]
+  \stmset{state/width=3.2cm, font=\small}
+
+  \source[at={(0,0)}]{init}
+  \etat[right=1.5cm of init]{veille}{Veille}
+  \etat[right=4cm of veille]{actif}{Actif}
+  \etat[below=2.5cm of veille]{pause}{Pause}
+
+  % jonction : fusion des deux sorties vers l'état final
+  \junction[below=2cm of actif]{j}
+  \puits[right=1.5cm of j]{fin}
+
+  \transition[style=straight]{init}{veille}
+  % arcs bidirectionnels : bend left=25 des deux cotes
+  \transition[style=curve]{veille}{actif}[event={demande}]
+  \transition[style=curve]{actif}{veille}[event={annulation}]
+  \transition[style=curve]{veille}{pause}[event={pause}]
+  \transition[style=curve]{pause}{veille}[event={reprise}]
+
+  % deux transitions entrantes fusionnees par la jonction
+  \transition[style=straight]{actif}{j}[event={fin}]
+  \transition[style=straight]{pause}{j}[event={fin}]
+  \transition[style=straight]{j}{fin}
+\end{amSTM}
+\end{document}

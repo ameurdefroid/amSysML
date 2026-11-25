@@ -249,7 +249,8 @@ syntaxe SysML \commandBox{evenement [garde] / action} :
 \begin{itemize}
   \item \commandBox{straight} : ligne droite fléchée (défaut)
         -- ex. \exRef{secu-alim} ;
-  \item \commandBox{curve} : courbe de Bézier (\commandBox{bend left=25}) ;
+  \item \commandBox{curve} : courbe de Bézier (\commandBox{bend left=25})
+        -- ex. \exRef{cycle-veille} ;
   \item \commandBox{orthogonal} : escalier centré, ou détourné avec
         \commandBox{detour} -- ex. \exRef{secu-alim},
         \exRef{distributeur} ;
@@ -315,7 +316,8 @@ crochet reçoit le placement/options de nœud habituelles :
 \begin{itemize}
   \item \cs{source} : état initial (disque noir) ;
   \item \cs{puits} : état final (double cercle) ;
-  \item \cs{junction} : jonction de fusion/distribution ;
+  \item \cs{junction} : jonction de fusion/distribution
+        -- ex. \exRef{cycle-veille} ;
   \item \cs{terminate} : arrêt du diagramme (croix seule) ;
   \item \cs{entrypoint} : point d'entrée (cercle vide) ;
   \item \cs{exitpoint} : point de sortie (cercle croisé) ;
@@ -466,6 +468,9 @@ Les sources suivantes sont disponibles dans le dossier
 
 \subsection{Barrage du Mont-Saint-Michel (sujet DS)}
 \label{ex:barrage}\exempleDoc{barrage-msm}{56}
+
+\subsection{Cycle veille/actif/pause (\commandBox{curve}, \cs{junction})}
+\label{ex:cycle-veille}\exempleDoc{cycle-veille}{28}
 
 \newpage
 \printindex[C]
