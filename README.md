@@ -53,8 +53,9 @@
 
 > [!TIP]
 > Cliquez sur une image pour la voir en pleine résolution. Cliquez sur le lien pour voir le code source.
+> Chaque module a sa galerie dans `modules/<module>/examples/`.
 
-**Module `stm` :**
+### `stm` — états-transitions
 
 - [Sécurité alimentation chaudière](./modules/stm/examples/secu-alim.tex) — cartouche SysML `stm [modèle] nom`
 
@@ -84,9 +85,9 @@
 
 [<img src="./modules/stm/examples/barrage-msm-1.png" height="300"/>](./modules/stm/examples/barrage-msm-1.png)
 
-- et d'autres dans le dossier [examples](./modules/stm/examples/).
+- → tous les exemples : [modules/stm/examples/](./modules/stm/examples/)
 
-**Module `uc` :**
+### `uc` — cas d'utilisation
 
 - [Notation UC](./modules/uc/examples/uc-notation.tex) — les 3 formes d'acteur + «include»/«extend»/généralisation
 
@@ -100,7 +101,7 @@
 
 [<img src="./modules/uc/examples/uc-dcs-1.png" height="280"/>](./modules/uc/examples/uc-dcs-1.png)
 
-- et d'autres dans le dossier [examples](./modules/uc/examples/).
+- → tous les exemples : [modules/uc/examples/](./modules/uc/examples/)
 
 ## Technologies
 
