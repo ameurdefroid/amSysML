@@ -308,6 +308,7 @@ crochet reçoit le placement/options de nœud habituelles :
 \entrypoint[<options>]{<nom>}      \exitpoint[<options>]{<nom>}
 \shallowhistory[<options>]{<nom>}  \deephistory[<options>]{<nom>}
 \end{commande}
+\index[C]{source}\index[C]{puits}\index[C]{junction}\index[C]{terminate}\index[C]{entrypoint}\index[C]{exitpoint}\index[C]{shallowhistory}\index[C]{deephistory}
 
 \begin{center}
 \includegraphics[width=\linewidth]{figures/fig-pseudostates.pdf}
@@ -333,6 +334,7 @@ crochet reçoit le placement/options de nœud habituelles :
 \fork[<options>]{<nom>}  \join[<options>]{<nom>}
 \choice[<options>]{<nom>}
 \end{commande}
+\index[C]{fork}\index[C]{join}\index[C]{choice}
 
 \cs{join} est un alias de \cs{fork} (même glyphe : barre noire).
 \cs{choice} trace le losange de branchement conditionnel.
@@ -415,6 +417,11 @@ du texte. On le relie à sa cible -- état, pseudo-état ou nœud
 
 \subsection{Caractères \texttt{<} et \texttt{>} : \cs{stmlt},
 \cs{stmgt}}
+
+\begin{commande}{stmlt, stmgt}
+\stmlt \stmgt
+\end{commande}
+\index[C]{stmlt}\index[C]{stmgt}
 
 Avec \commandBox{babel} en français, \commandBox{<} et \commandBox{>}
 peuvent être actifs. Les alias \cs{stmlt} et

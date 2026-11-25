@@ -308,6 +308,7 @@ placement/options:
 \entrypoint[<options>]{<name>}      \exitpoint[<options>]{<name>}
 \shallowhistory[<options>]{<name>}  \deephistory[<options>]{<name>}
 \end{commande}
+\index[C]{source}\index[C]{puits}\index[C]{junction}\index[C]{terminate}\index[C]{entrypoint}\index[C]{exitpoint}\index[C]{shallowhistory}\index[C]{deephistory}
 
 \begin{center}
 \includegraphics[width=\linewidth]{figures/fig-pseudostates.pdf}
@@ -333,6 +334,7 @@ placement/options:
 \fork[<options>]{<name>}  \join[<options>]{<name>}
 \choice[<options>]{<name>}
 \end{commande}
+\index[C]{fork}\index[C]{join}\index[C]{choice}
 
 \cs{join} is an alias of \cs{fork} (same glyph: black bar).
 \cs{choice} draws the conditional branching diamond.
@@ -415,6 +417,11 @@ text width. It is linked to its target -- state, pseudo-state or
 
 \subsection{Characters \texttt{<} and \texttt{>}: \cs{stmlt},
 \cs{stmgt}}
+
+\begin{commande}{stmlt, stmgt}
+\stmlt \stmgt
+\end{commande}
+\index[C]{stmlt}\index[C]{stmgt}
 
 With French \commandBox{babel}, \commandBox{<} and \commandBox{>}
 may be active characters. The \cs{stmlt} and
