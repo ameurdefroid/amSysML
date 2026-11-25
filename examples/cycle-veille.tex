@@ -23,7 +23,7 @@
 
   % deux transitions entrantes fusionnees par la jonction
   \transition[style=straight]{actif}{j}[event={fin}]
-  \transition[style=straight]{pause}{j}[event={fin}]
+  \transition[style=orthogonal]{pause}{j}[event={fin}]
   \transition[style=straight]{j}{fin}
 \end{amSTM}
 \end{document}
