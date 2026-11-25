@@ -46,3 +46,4 @@ documentation/figures-src/fp-*.png
 documentation/figures-src/*.aux
 documentation/figures-src/*.log
 documentation/figures-src/*.out
+.vscode/

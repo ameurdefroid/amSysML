@@ -82,8 +82,9 @@ suivante fonctionne bien :
   \item dessiner le diagramme à la main au préalable, avec les états
         positionnés sur une grille ;
   \item déclarer les états et pseudo-états d'abord, du haut vers le bas,
-        en utilisant le placement relatif
-        (\commandBox{below=2cm of A}, \commandBox{right=3cm of B.east}) ;
+        au placement libre : relatif (\commandBox{below=2cm of A},
+        \commandBox{right=3cm of B.east}) ou absolu
+        (\commandBox{at={(x,y)}}) ;
   \item ajouter les transitions ensuite : chaque \commandBox{style} a
         ses clés de réglage (\S\ref{ssec:transitions}) ;
   \item pour les états composites, déclarer les sous-états
