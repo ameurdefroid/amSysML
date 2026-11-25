@@ -4,6 +4,7 @@
 ![license](https://img.shields.io/badge/license-LPPL%201.3c-green)
 ![LaTeX](https://img.shields.io/badge/LaTeX-TikZ-orange)
 ![modules](https://img.shields.io/badge/modules-stm%20%7C%20uc-lightgrey)
+[![download](https://img.shields.io/badge/download-.sty%20v0.1.1-success)](https://github.com/ameurdefroid/amSysML/archive/refs/tags/v0.1.1.zip)
 
 *TikZ-based LaTeX modules to draw **SysML diagrams** directly in your documents — explicit, coded, reproducible placement.*
 
@@ -110,6 +111,8 @@
 - Distribution testée : MiKTeX (Windows)
 
 ## Installation
+
+[![download](https://img.shields.io/badge/download-.sty%20v0.1.1-success)](https://github.com/ameurdefroid/amSysML/archive/refs/tags/v0.1.1.zip)
 
 Copy `amSysML.sty` and the `modules/*/` `.sty` files into your local texmf tree (e.g. `<texmf>/tex/latex/amPackage/`), then refresh the file name database — or simply put them next to your `.tex` file.
 
