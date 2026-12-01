@@ -149,6 +149,7 @@ be set \emph{before} the corresponding \cs{bloc}.
 {bloc/ombre//drop shadow by default (default \commandBox{false})},%
 {bloc/titre//title band by default (default \commandBox{false})},%
 {bloc/inner-sep//container inner margin (default \commandBox{3mm})},%
+{bloc/text-sep//horizontal text inset inside blocks (default \commandBox{10pt})},%
 {port/size//port square side (default \commandBox{0.45cm})},%
 {port/font//port label font (default \codeBox{\scriptsize})},%
 {port/label-sep//label distance to port (default \commandBox{3pt})},%
@@ -185,8 +186,15 @@ can be used to place ports and other blocks (\commandBox{at=},
 {titre//title band: the label is displayed at the top of the
   rectangle, separated from the rest by a line (containers)},%
 {fitlist=//\commandBox{(n1)(n2)...}: the block becomes a container
-  enclosing the listed nodes; its boundary is drawn on the
-  \commandBox{background} layer (parts stay visible)}%
+  enclosing the listed nodes; its border is drawn on the
+  \commandBox{background} layer (parts stay visible)},%
+{hcenter=//\commandBox{hcenter=<y>}: horizontally centers the block in
+  the frame, at height \commandBox{<y>} in cm. Creation is deferred to
+  the end of the environment (the frame does not exist during the
+  body); attached ports and connectors are deferred in cascade. The
+  frame being sized by the \emph{non-centered} content and the title
+  block, some element must drive the width. Do not combine with
+  \commandBox{at=} nor inside a \commandBox{fitlist}}%
 }
 
 \begin{codeSTM}
@@ -247,14 +255,25 @@ between two connectors.
 \joint[<node options>]{<name>}
 \end{commande}
 
-Small black dot materializing a connector branch (one flow
-distributed to several destinations). Place it on an existing
-connector or on the upcoming path, with \commandBox{at=(x,y)}
-explicit coordinates.
+Small black disk marking a connector branch (a flow
+distributed to several destinations).
+
+\textbf{The recommended way} is the \commandBox{joint=} key of
+\cs{connect}: the junction is created \emph{on} the connector, without
+coordinate computation, and can serve as an endpoint for the following
+connectors (the automatic deferral guarantees creation order):
+
+\begin{codeSTM}
+\connect[joint=j, jointpos=0.4]{c2}{d1p}
+\connect[ortho=vh,flow=activate : 5vdc]{j}{m1p}
+\end{codeSTM}
+
+The \cs{joint} command remains useful to place a free point with
+\commandBox{at=(x,y)} in explicit coordinates.
 
 Warning: a \cs{joint} \emph{cannot} reference a frame port in its
-\commandBox{at=} (\codeBox{at={($(c2)!0.5!(d1w)$)}} fails: frame
-ports are deferred) -- use numeric coordinates.
+\commandBox{at=} (\codeBox{at={($(c2)!0.5!(d1w)$)}} fails: frame ports
+are deferred) --- use numeric coordinates.
 \voirEx{antilock, sed, portail}
 
 \subsection{Connectors: \cs{connect}}
@@ -267,37 +286,60 @@ ports are deferred) -- use numeric coordinates.
 Draws a connector between two ports (signature aligned with
 \cs{transition} from the \texttt{stm} module). The routing is
 straight by default; \commandBox{ortho=h} / \commandBox{ortho=v}
-route as a centered stair (H-V-H / V-H-V). An \emph{item flow} is
-shown as a black triangle on the line, oriented in the flow
-direction; a connector to a frame port is automatically deferred to
-the end of the diagram. The label node is named
+route as a centered stair (H-V-H / V-H-V), \commandBox{ortho=vh} /
+\commandBox{ortho=hv} as a single right angle (the
+\commandBox{style=angle} of stm). An \emph{item flow} is shown as a
+black triangle on the line, oriented in the flow direction; a
+connector to a frame port is automatically deferred to the end of the
+diagram. The label node is named
 \commandBox{conn-<start>-<target>}.
 
+\textbf{Label placement: same semantics as \cs{transition}.}
+The label floats \emph{off the line}, perpendicular to the segment
+(Ti\emph{k}Z \commandBox{auto} key): left of the travel direction by
+default, right with \commandBox{mirror=true}. Three keys control it:
+
+\begin{itemize}
+\item \commandBox{labelseg} chooses the \emph{segment} carrying the
+  label and the triangle: \commandBox{1} = first, \commandBox{3} =
+  last, \commandBox{auto} (default) = middle for stairs, the longest
+  for angles. No effect on straight lines.
+\item \commandBox{labelpos} is the \emph{fraction} 0..1 along that
+  segment (\commandBox{0} source side, \commandBox{1} target side,
+  \commandBox{0.5} midway).
+\item \commandBox{mirror=true} places the label on the other side of
+  the line.
+\end{itemize}
+
 \listeParam{%
-{ortho=//empty: straight line (default); \commandBox{h} or
-  \commandBox{v}: orthogonal stair},%
-{flow=//\emph{item flow} text: draws the black triangle and shows
-  the text as label},%
+{ortho=//empty: straight line (default); \commandBox{h}/\commandBox{v}:
+  H-V-H / V-H-V stair; \commandBox{vh}/\commandBox{hv}: single right
+  angle},%
+{flow=//\emph{item flow} text: draws the black triangle and shows the
+  text as label},%
 {flowtri//\commandBox{flowtri=true}: triangle without label
   (anonymous flow)},%
 {flowdir=//\commandBox{forward} (default) or \commandBox{backward}:
   triangle direction},%
-{flowpos=//position 0..1 of triangle and label along the line
+{labelseg=//\commandBox{auto} (default) or \commandBox{1}/\commandBox{2}%
+  /\commandBox{3}: segment carrying label and triangle},%
+{labelpos=//fraction 0..1 of the label along its segment
   (default \commandBox{0.5})},%
-{labelpos=//\commandBox{auto} (default: perpendicular to the line)
-  or \commandBox{above}/\commandBox{below}/\commandBox{left}%
-  /\commandBox{right}},%
 {mirror//\commandBox{true}: label on the other side of the line},%
+{joint=//\commandBox{<name>}: creates a named junction point on the
+  connector (usable as an endpoint afterwards)},%
+{jointpos=//junction position 0..1 (default \commandBox{0.5})},%
 {multa=//multiplicity near the start (\commandBox{[2]}...)},%
-{multb=//multiplicity near the target},%
+{multb=//multiplicity near the end},%
 {font=//local label font (\codeBox{font=\scriptsize})},%
-{opts=//raw Ti\emph{k}Z options for the \cs{draw} (color, thickness)}%
+{opts=//raw Ti\emph{k}Z options of the \cs{draw} (color, thickness)}%
 }
 
 \begin{codeSTM}
 \connect[flow=Eau : Fluide]{p1o}{p2i}
-\connect[ortho=h,flow=activate : 5vdc,labelpos=right]{j}{m1p}
-\connect[ortho=v,flowtri]{jE1}{elabE1}
+\connect[joint=j,jointpos=0.4]{c2}{d1p}
+\connect[ortho=vh,flow=activate : 5vdc,labelseg=2]{j}{m1p}
+\connect[ortho=h,flowtri]{jE1}{elabE1}
 \connect[multa=1,multb={[2]}]{armE}{motW}
 \end{codeSTM}
 \voirEx{antilock, sed, chaudiere, portail}
@@ -330,7 +372,7 @@ The following sources are available in the
 produces a \emph{standalone} diagram compilable as is.
 
 \subsection{Anti-Lock Controller (frame port, \cs{joint}, item flow)}
-\label{ex:antilock}\exempleDoc{ibd-antilock}{14}
+\label{ex:antilock}\exempleDoc{ibd-antilock}{13}
 
 \subsection{Carton packing station (shadows, bidirectional ports, linked note)}
 \label{ex:pmc}\exempleDoc{ibd-pmc}{76}

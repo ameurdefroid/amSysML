@@ -1,15 +1,14 @@
-% Exemple : Anti-Lock Controller (item flow «activate : 5vdc») | Mots-cles : port du cadre, \joint, flow, ortho
+% Exemple : Anti-Lock Controller (item flow «activate : 5vdc») | Mots-cles : port du cadre, joint=, flow, ortho, hcenter, labelseg
 \documentclass[margin=3mm]{standalone}
 \usepackage{amSysML}
 \begin{document}
 \begin{amIBD}[Anti-Lock Controller][Item Flow]
-  \bloc[at={(4.2,0)}]{d1}{d1 : Traction Detector}
-  \bloc[at={(4.2,-2.8)}]{m1}{m1 : Brake Modulator}
+  \bloc[hcenter=0]{d1}{d1 : Traction Detector}
+  \bloc[hcenter=-2.8]{m1}{m1 : Brake Modulator}
   \port[sur=d1.west,dir=in]{d1p}{}
   \port[sur=m1.west,dir=in]{m1p}{}
   \port[sur={frame.west |- d1p},dir=in,labelpos=above right]{c2}{c2 :}
-  \joint[at={(0.6,0)}]{j}
-  \connect{c2}{d1p}
-  \connect[ortho=v,flow=activate : 5vdc,labelpos=right]{j}{m1p}
+  \connect[joint=j, jointpos=0.40]{c2}{d1p}
+  \connect[ortho=vh,flow=activate : 5vdc,labelseg=1]{j}{m1p}
 \end{amIBD}
 \end{document}

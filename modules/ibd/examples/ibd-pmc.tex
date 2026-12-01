@@ -55,22 +55,22 @@
 
   % ---- connecteurs ----
   % matiere
-  \connect[flow=Matière (Cartons),labelpos=above]{fCart}{gesW}
-  \connect[flow=Matière (Cartons pleins),labelpos=above]{gesE}{fCartP}
-  \connect[flow=Matière (Flacons),labelpos=above]{fFlac}{tapW1}
+  \connect[flow=Matière (Cartons)]{fCart}{gesW}
+  \connect[flow=Matière (Cartons pleins)]{gesE}{fCartP}
+  \connect[flow=Matière (Flacons)]{fFlac}{tapW1}
   \connect{tapE2}{jb}
-  \connect[flow=**,labelpos=above]{jb}{robW}
-  \connect[flow=Matière (Flacons défectueux),labelpos=above]{robE}{fFlacD}
+  \connect[flow=**]{jb}{robW}
+  \connect[flow=Matière (Flacons défectueux)]{robE}{fFlacD}
   % informations (ports bidirectionnels)
   \connect[ortho=v]{tapS}{camN}
-  \connect[flow=Informations,labelpos=above]{camE}{uniW}
-  \connect[ortho=v,flow=Informations,labelpos=left]{uniN1}{gesS1}
+  \connect[flow=Informations]{camE}{uniW}
+  \connect[ortho=v,flow=Informations]{uniN1}{gesS1}
   \connect[ortho=v]{gesS2}{uniN2}
   \connect[ortho=v]{uniN3}{robS1}
   % energie
-  \connect[flow=Énergie,labelpos=above]{fNRJ}{alimW}
-  \connect[ortho=v,flow=Énergie,labelpos=above]{alimN}{tapW2}
-  \connect[ortho=h,flow=Énergie,labelpos=above,flowpos=0.6]{alimE}{uniS}
+  \connect[flow=Énergie]{fNRJ}{alimW}
+  \connect[ortho=v,flow=Énergie]{alimN}{tapW2}
+  \connect[ortho=h,flow=Énergie,labelpos=0.6]{alimE}{uniS}
   % lien note -> jonction **
   \draw[dashed] (note.west) -- (jb);
 \end{amIBD}

@@ -2,7 +2,7 @@
 %  - ligne droite avec [label] en 4e argument
 %  - ortho=h (escalier H-V-H) / ortho=v (V-H-V)
 %  - flow=<texte> : triangle item flow + label  (nom : type)
-%  - flowdir=backward, flowpos=, mirror=true, labelpos=
+%  - flowdir=backward, mirror=true, labelseg=, labelpos= (semantique stm)
 %  - multa=/multb= : multiplicites aux extremites
 %  - joint : point noir de derivation
 \documentclass{article}
@@ -22,8 +22,8 @@
   \port[sur=c3.east,dir=out]{p3o}{}
   \port[sur=c4.west,dir=in]{p4i}{}
   \connect{p1s}{p3n}[droite]
-  \connect[ortho=h,flow=Eau : Fluide,labelpos=above]{p1o}{p2i}
-  \connect[ortho=v,flow=activate : 5vdc]{p3o}{p4i}
+  \connect[ortho=h,flow=Eau : Fluide]{p1o}{p2i}
+  \connect[ortho=v,flow=activate : 5vdc,labelseg=1]{p3o}{p4i}
   \joint[at={($(p1s)!0.6!(p3n)$)}]{j1}
 \end{amIBD}
 

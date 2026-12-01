@@ -61,8 +61,8 @@
   \connect{revS3}{fProj}
   % ---- radio ----
   \connect{he}{revE2}
-  \connect[flow={php : I\_alarme\_Impl},labelpos=below,font=\scriptsize]{revE2}{rW1}
-  \connect[flow=Emission son,labelpos=below]{rE1}{fHP}
-  \connect[flow=Signal HF,labelpos=above]{fHF}{rE2}
+  \connect[flow={php : I\_alarme\_Impl},font=\scriptsize]{revE2}{rW1}
+  \connect[flow=Emission son]{rE1}{fHP}
+  \connect[flow=Signal HF]{fHF}{rE2}
 \end{amIBD}
 \end{document}

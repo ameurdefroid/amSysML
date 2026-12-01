@@ -43,22 +43,22 @@
   % ---- connecteurs ----
   % entrees du cadre
   \connect{fNRJ}{alimW}
-  \connect[flow=choix,labelpos=above]{fChoix}{consW}
+  \connect[flow=choix]{fChoix}{consW}
   % energie : alim -> port du conteneur -> moteur
-  \connect[flow=Énergie électrique,labelpos=above]{alimE}{emW}
+  \connect[flow=Énergie électrique]{alimE}{emW}
   \connect[ortho=v]{emW}{motW}
   % chaine mecanique interne
-  \connect[flow=Énergie mécanique,labelpos=below]{motE}{pouW}
+  \connect[flow=Énergie mécanique]{motE}{pouW}
   \connect{pouE}{tapW}
   % impact : tapis -> bord nord du conteneur -> cadre
   \connect[ortho=v]{tapN}{emN}
   \connect{emN}{fImp}
   % consigne vitesse : elec -> bord sud du conteneur -> moteur
-  \connect[ortho=h,flow=consigne vitesse,labelpos=above,flowpos=0.3]{elecN1}{emS2}
+  \connect[ortho=h,flow=consigne vitesse,labelpos=0.3]{elecN1}{emS2}
   \connect{emS2}{motS}
   % info impact : tapis -> bord sud du conteneur -> elec
   \connect{tapS}{emS}
-  \connect[ortho=h,flow=info impact,labelpos=above,flowpos=0.7]{emS}{elecN2}
-  \connect[flow=programme,labelpos=above]{consE}{elecW}
+  \connect[ortho=h,flow=info impact,labelpos=0.7]{emS}{elecN2}
+  \connect[flow=programme]{consE}{elecW}
 \end{amIBD}
 \end{document}

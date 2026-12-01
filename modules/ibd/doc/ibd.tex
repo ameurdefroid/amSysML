@@ -153,6 +153,7 @@ le \cs{bloc} correspondant.
 {bloc/ombre//ombre portée par défaut (défaut \commandBox{false})},%
 {bloc/titre//bande-titre par défaut (défaut \commandBox{false})},%
 {bloc/inner-sep//marge interne des conteneurs (défaut \commandBox{3mm})},%
+{bloc/text-sep//retrait horizontal du texte dans les blocs (défaut \commandBox{10pt})},%
 {port/size//côté du carré de port (défaut \commandBox{0.45cm})},%
 {port/font//police des labels de ports (défaut \codeBox{\scriptsize})},%
 {port/label-sep//distance du label au port (défaut \commandBox{3pt})},%
@@ -190,12 +191,20 @@ ports et des autres blocs (\commandBox{at=},
   séparé du reste par une corde (conteneurs)},%
 {fitlist=//\commandBox{(n1)(n2)...} : le bloc devient un conteneur
   englobant les nœuds listés ; sa frontière est tracée sur la couche
-  \commandBox{background} (les parts restent visibles)}%
+  \commandBox{background} (les parts restent visibles)},%
+{hcenter=//\commandBox{hcenter=<y>} : centre le bloc horizontalement
+  dans le cadre, à la hauteur \commandBox{<y>} en cm. La création est
+  reportée en fin d'environnement (le cadre n'existe pas pendant le
+  corps) ; ports et connecteurs rattachés sont reportés en cascade.
+  Le cadre étant dimensionné par le contenu \emph{non} centré et le
+  cartouche, il faut un élément qui donne la largeur. Ne pas combiner
+  avec \commandBox{at=} ni dans un \commandBox{fitlist}}%
 }
 
 \begin{codeSTM}
 \bloc[at={(0,0)}]{mot}{m1 : Moteur}
 \bloc[right=2cm of mot.east, ombre]{pou}{: Poulie}
+\bloc[hcenter=0]{d1}{d1 : Traction Detector}
 \ibdset{bloc/inner-sep=9mm}
 \bloc[fitlist=(mot)(pou), titre]{ch}{: chaine cinématique}
 \end{codeSTM}
@@ -254,8 +263,19 @@ deux connecteurs.
 \end{commande}
 
 Petit disque noir matérialisant un embranchement de connecteur (un
-flux distribué vers plusieurs destinations). On le pose sur un
-connecteur existant ou sur le chemin à venir, avec
+flux distribué vers plusieurs destinations).
+
+\textbf{La voie recommandée} est la clé \commandBox{joint=} de
+\cs{connect} : le joint est créé \emph{sur} le connecteur, sans calcul
+de coordonnées, et peut servir d'extrémité aux connecteurs suivants
+(le report automatique garantit l'ordre de création) :
+
+\begin{codeSTM}
+\connect[joint=j, jointpos=0.4]{c2}{d1p}
+\connect[ortho=vh,flow=activate : 5vdc]{j}{m1p}
+\end{codeSTM}
+
+La commande \cs{joint} reste utile pour poser un point libre avec
 \commandBox{at=(x,y)} en coordonnées explicites.
 
 Attention : un \cs{joint} ne peut \emph{pas} référencer un port du
@@ -274,27 +294,50 @@ numériques.
 Trace un connecteur entre deux ports (signature alignée sur
 \cs{transition} du module \texttt{stm}). Le tracé est droit par
 défaut ; \commandBox{ortho=h} / \commandBox{ortho=v} routent en
-escalier centré (H-V-H / V-H-V). Un \emph{item flow} se note par un
+escalier centré (H-V-H / V-H-V) et \commandBox{ortho=vh} /
+\commandBox{ortho=hv} en angle simple (\codeBox{|-} / \codeBox{-|}, le
+\commandBox{style=angle} de stm). Un \emph{item flow} se note par un
 triangle noir posé sur le trait, orienté dans le sens du flux ; un
 connecteur vers un port du cadre est automatiquement reporté en fin de
 diagramme. Le nœud de label s'appelle
 \commandBox{conn-<depart>-<arrivee>}.
 
+\textbf{Placement du label : sémantique identique à \cs{transition}.}
+Le label flotte \emph{hors du trait}, perpendiculairement au segment
+(clé \commandBox{auto} de Ti\emph{k}Z) : à gauche du sens de parcours
+par défaut, à droite avec \commandBox{mirror=true}. Trois clés le
+pilotent :
+
+\begin{itemize}
+\item \commandBox{labelseg} choisit le \emph{segment} porteur du label
+  et du triangle : \commandBox{1} = premier, \commandBox{3} = dernier,
+  \commandBox{auto} (défaut) = médian pour les escaliers, le plus long
+  pour les angles. Sans effet en ligne droite.
+\item \commandBox{labelpos} est la \emph{fraction} 0..1 le long de ce
+  segment (\commandBox{0} côté source, \commandBox{1} côté cible,
+  \commandBox{0.5} au milieu).
+\item \commandBox{mirror=true} place le label de l'autre côté du
+  trait.
+\end{itemize}
+
 \listeParam{%
-{ortho=//vide : ligne droite (défaut) ; \commandBox{h} ou
-  \commandBox{v} : escalier orthogonal},%
+{ortho=//vide : ligne droite (défaut) ; \commandBox{h}/\commandBox{v} :
+  escalier H-V-H / V-H-V ; \commandBox{vh}/\commandBox{hv} : angle
+  simple en L},%
 {flow=//texte de l'\emph{item flow} : trace le triangle noir et
   affiche le texte comme label},%
 {flowtri//\commandBox{flowtri=true} : triangle sans label (flux
   anonyme)},%
 {flowdir=//\commandBox{forward} (défaut) ou \commandBox{backward} :
   sens du triangle},%
-{flowpos=//position 0..1 du triangle et du label le long du trait
+{labelseg=//\commandBox{auto} (défaut) ou \commandBox{1}/\commandBox{2}%
+  /\commandBox{3} : segment porteur du label et du triangle},%
+{labelpos=//fraction 0..1 du label le long de son segment
   (défaut \commandBox{0.5})},%
-{labelpos=//\commandBox{auto} (défaut : perpendiculaire au trait)
-  ou \commandBox{above}/\commandBox{below}/\commandBox{left}%
-  /\commandBox{right}},%
 {mirror//\commandBox{true} : label de l'autre côté du trait},%
+{joint=//\commandBox{<nom>} : crée un point de dérivation nommé sur le
+  connecteur (utilisable ensuite comme extrémité)},%
+{jointpos=//position 0..1 du joint (défaut \commandBox{0.5})},%
 {multa=//multiplicité près du départ (\commandBox{[2]}...)},%
 {multb=//multiplicité près de l'arrivée},%
 {font=//police locale du label (\codeBox{font=\scriptsize})},%
@@ -303,8 +346,9 @@ diagramme. Le nœud de label s'appelle
 
 \begin{codeSTM}
 \connect[flow=Eau : Fluide]{p1o}{p2i}
-\connect[ortho=h,flow=activate : 5vdc,labelpos=right]{j}{m1p}
-\connect[ortho=v,flowtri]{jE1}{elabE1}
+\connect[joint=j,jointpos=0.4]{c2}{d1p}
+\connect[ortho=vh,flow=activate : 5vdc,labelseg=2]{j}{m1p}
+\connect[ortho=h,flowtri]{jE1}{elabE1}
 \connect[multa=1,multb={[2]}]{armE}{motW}
 \end{codeSTM}
 \voirEx{antilock, sed, chaudiere, portail}
@@ -337,7 +381,7 @@ Les sources suivantes sont disponibles dans le dossier
 diagramme \emph{standalone} compilable tel quel.
 
 \subsection{Anti-Lock Controller (port du cadre, \cs{joint}, item flow)}
-\label{ex:antilock}\exempleDoc{ibd-antilock}{14}
+\label{ex:antilock}\exempleDoc{ibd-antilock}{13}
 
 \subsection{Poste de mise en carton (ombres, ports bidirectionnels, note liée)}
 \label{ex:pmc}\exempleDoc{ibd-pmc}{76}

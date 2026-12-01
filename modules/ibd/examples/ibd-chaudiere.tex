@@ -58,28 +58,28 @@
 
   % ---- connecteurs ----
   % entrees/sorties du cadre (traversant le conteneur)
-  \connect[flow=Programme,labelpos=right]{fProg}{chN}
+  \connect[flow=Programme]{fProg}{chN}
   \connect[ortho=v]{chN}{bcN}
-  \connect[flow=Energie électrique,labelpos=above]{fNRJ}{chW1}
+  \connect[flow=Energie électrique]{fNRJ}{chW1}
   \connect{chW1}{bcW}
-  \connect[flow={Bois déchiqueté dans silo},labelpos=above,flowpos=0.2]{fBois}{chW2}
+  \connect[flow={Bois déchiqueté dans silo},labelpos=0.2]{fBois}{chW2}
   \connect{chW2}{alimW}
-  \connect[flow=Eau froide,labelpos=above]{fEauF}{chW3}
-  \connect[ortho=h,flow=Eau froide,labelpos=above,flowpos=0.7]{chW3}{echS}
+  \connect[flow=Eau froide]{fEauF}{chW3}
+  \connect[ortho=h,flow=Eau froide,labelpos=0.7]{chW3}{echS}
   \connect{depE}{chE1}
-  \connect[flow=Cendres évacuées,labelpos=above]{chE1}{fCend}
+  \connect[flow=Cendres évacuées]{chE1}{fCend}
   \connect{echE1}{chE2}
-  \connect[flow={Fumées dépoussiérées},labelpos=above]{chE2}{fFum}
+  \connect[flow={Fumées dépoussiérées}]{chE2}{fFum}
   \connect{echE2}{chE3}
-  \connect[flow=Eau chaude,labelpos=above]{chE3}{fEau}
+  \connect[flow=Eau chaude]{chE3}{fEau}
   % ordres de commande (boitier -> sous-systemes)
-  \connect[ortho=v,flow={Ordre/alim. mot. ME},labelpos=left,flowpos=0.4]{bcS1}{alimN1}
-  \connect[ortho=v,flow={Ordre/alim clapet},labelpos=right,flowpos=0.4]{bcS2}{alimN2}
-  \connect[ortho=v,flow=Ordre vers bruleur,labelpos=right]{bcS3}{bruN}
-  \connect[ortho=v,flow={Ordre vers dépoussiéreur},labelpos=above,flowpos=0.45]{bcS4}{depN}
+  \connect[ortho=v,flow={Ordre/alim. mot. ME},labelpos=0.4]{bcS1}{alimN1}
+  \connect[ortho=v,flow={Ordre/alim clapet},labelpos=0.4]{bcS2}{alimN2}
+  \connect[ortho=v,flow=Ordre vers bruleur]{bcS3}{bruN}
+  \connect[ortho=v,flow={Ordre vers dépoussiéreur},labelpos=0.45]{bcS4}{depN}
   % chaine interne
-  \connect[flow=Bois quantifié,labelpos=below]{alimE}{bruW}
-  \connect[flow=Fumée+cendres,labelpos=below]{bruE}{depW}
-  \connect[ortho=v,flow={Fumées dépoussiérées},labelpos=right,flowpos=0.4]{depS}{echN}
+  \connect[flow=Bois quantifié]{alimE}{bruW}
+  \connect[flow=Fumée+cendres]{bruE}{depW}
+  \connect[ortho=v,flow={Fumées dépoussiérées},labelpos=0.4]{depS}{echN}
 \end{amIBD}
 \end{document}

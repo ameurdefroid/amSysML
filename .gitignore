@@ -47,3 +47,6 @@ readme-preview.html
 **/figures-src/*.log
 **/figures-src/*.out
 .vscode/
+**/examples/check.png
+**/examples/*-p0.png
+**/examples/scan-*.png

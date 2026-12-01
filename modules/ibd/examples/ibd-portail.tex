@@ -37,12 +37,12 @@
   % ---- connecteurs ----
   \connect{fDoigt}{armW2}
   \connect[ortho=v]{jD}{telW}
-  \connect[flow=NRJ réseau,labelpos=above]{fNRJ}{armW3}
-  \connect[ortho=h,flow=Signal HF,labelpos=above,flowpos=0.7]{telE}{armW1}
-  \connect[ortho=v,flow=Obstacle,labelpos=right,flowpos=0.7]{fObs}{armW0}
-  \connect[flow=NRJ élec.,labelpos=above]{armE}{motW}
+  \connect[flow=NRJ réseau]{fNRJ}{armW3}
+  \connect[ortho=h,flow=Signal HF,labelpos=0.7]{telE}{armW1}
+  \connect[ortho=v,flow=Obstacle,labelpos=0.7]{fObs}{armW0}
+  \connect[flow=NRJ élec.]{armE}{motW}
   \connect{motE}{vanW}
-  \connect[ortho=h,flow=effort,labelpos=above,flowpos=0.35]{motS}{vanS}
-  \connect[flow=effort,labelpos=right]{fEff}{vanN}
+  \connect[ortho=h,flow=effort,labelpos=0.35]{motS}{vanS}
+  \connect[flow=effort]{fEff}{vanN}
 \end{amIBD}
 \end{document}

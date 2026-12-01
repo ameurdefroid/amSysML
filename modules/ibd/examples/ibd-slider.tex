@@ -60,25 +60,25 @@
 
   % ---- connecteurs ----
   \connect{fInfo}{carteW}
-  \connect[flow=informations,labelpos=right,flowpos=0.8]{carteS}{arduN}
-  \connect[flow=commande PWM,labelpos=right,flowpos=0.8]{arduS}{pontN}
+  \connect[flow=informations,labelpos=0.8]{carteS}{arduN}
+  \connect[flow=commande PWM,labelpos=0.8]{arduS}{pontN}
   % energie electrique : cadre -> boitier -> rail -> mred -> moteur
-  \connect[flow=énergie électrique,labelpos=above]{fNRJ}{bcW}
+  \connect[flow=énergie électrique]{fNRJ}{bcW}
   \connect{bcW}{pontW}
   \connect{pontE}{bcE}
-  \connect[flow=énergie électrique,labelpos=above]{bcE}{railW}
+  \connect[flow=énergie électrique]{bcE}{railW}
   \connect{railW}{mredW}
   \connect{mredW}{motW}
   % retour codeur : moteur -> codeur (position angulaire)
-  \connect[flow=position angulaire,labelpos=right]{motN}{codS}
+  \connect[flow=position angulaire]{motN}{codS}
   % codeur -> arduino (signaux creneaux en quadratures)
   \connect{codW}{mredW2}
   \connect{mredW2}{railW2}
-  \connect[ortho=h,flow={signaux créneaux\\en quadratures},labelpos=right,font=\scriptsize]{railW2}{bcE2}
+  \connect[ortho=h,flow={signaux créneaux\\en quadratures},font=\scriptsize]{railW2}{bcE2}
   \connect{bcE2}{arduE}
   % chaine energie mecanique
   \connect{motE}{mredE}
-  \connect[flow=énergie mécanique,labelpos=above]{mredE}{redW}
+  \connect[flow=énergie mécanique]{mredE}{redW}
   \connect{redE}{pouW}
   \connect{pouE}{couW}
   \connect{couE}{chaW}

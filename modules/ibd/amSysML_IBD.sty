@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{amSysML_IBD}[2026/11/30 v0.2.0 Diagrammes de blocs internes SysML (ibd)]
+\ProvidesPackage{amSysML_IBD}[2026/11/30 v0.2.1 Diagrammes de blocs internes SysML (ibd)]
 
 \RequirePackage{tikz}
 \RequirePackage{xparse}
@@ -35,6 +35,9 @@
   bloc/ombre/.initial      = false,
   bloc/titre/.initial      = false,
   bloc/inner-sep/.initial  = 3mm,
+  % text-sep : retrait horizontal du texte dans le bloc ; doit exceder
+  % la moitie de port/size (le port a cheval ne recouvre pas le texte)
+  bloc/text-sep/.initial   = 10pt,
   % ── port ───────────────────────────────────────────
   % dir : in | out | inout | none
   % in : fleche vers le centre du parent ; out : oppose ;
@@ -49,10 +52,15 @@
   % ── joint : point noir de derivation d'un connecteur ──
   joint/size/.initial = 3.5pt,
   % ── connecteur ─────────────────────────────────────
+  % Semantique des labels strictement alignee sur \transition de stm :
+  %   labelpos : fraction 0..1 du label le long de son segment
+  %              (0 = cote source, 1 = cote cible, 0.5 = midway)
+  %   labelseg : segment porteur du label (et du triangle). 1 = premier,
+  %              3 = dernier, auto/autre = median. Sans effet en ligne droite.
+  %   mirror   : true -> label de l'autre cote du trait (swap)
   % ortho   : vide = droit ; h = escalier H-V-H ; v = V-H-V
   % flow    : label de l'item flow -> triangle noir
   % flowdir : forward | backward -> sens du triangle (defaut a->b)
-  % flowpos : position du label/triangle le long du trait
   % multa/multb : multiplicites aux extremites
   % opts    : options tikz du \draw (couleur, epaisseur, cf. MAC)
   conn/ortho/.initial   = ,
@@ -61,14 +69,16 @@
   % flowtri : triangle item flow sans nom (▼/▶ seul, cf. descentes E1/E2 du SED)
   conn/flowtri/.initial = false,
   conn/flowdir/.initial = forward,
-  conn/flowpos/.initial = 0.5,
   conn/mirror/.initial  = false,
   conn/multa/.initial   = ,
   conn/multb/.initial   = ,
   conn/opts/.initial    = ,
-  % labelpos : auto (defaut, perpendiculaire au trait, mirror=true -> autre cote)
-  %            ou cote explicite above/below/left/right (comme \port)
-  conn/labelpos/.initial = auto,
+  conn/labelseg/.initial = auto,
+  conn/labelpos/.initial = 0.5,
+  % joint   : cree un point de derivation nomme sur le connecteur
+  %           (jointpos : position le long du trait, defaut 0.5)
+  conn/joint/.initial     = ,
+  conn/jointpos/.initial  = 0.5,
   % ── note (coin replie, ex. «** : Matiere (Flacons conformes)») ──
   note/fill/.initial = yellow!50,
   note/font/.initial = ,
@@ -99,6 +109,7 @@
 % =========================
 \def\ibdDeferredPorts{}
 \def\ibdDeferredConns{}
+\def\ibdDeferredBlocs{}
 \def\ibdFramePortNames{}
 
 % =========================
@@ -111,7 +122,7 @@
 % Noms de noeuds reserves : frame ibdframe ibdSW ibdNE ibdtitle
 % conn-<a>-<b> <n>-lab <n>-txt <n>-txtv <n>-fit <n>-topr <n>-tmsr
 \NewDocumentEnvironment{amIBD}{O{} O{} O{Block}}{%
-  \gdef\ibdDeferredPorts{}\gdef\ibdDeferredConns{}\gdef\ibdFramePortNames{}%
+  \gdef\ibdDeferredPorts{}\gdef\ibdDeferredConns{}\gdef\ibdFramePortNames{}\gdef\ibdDeferredBlocs{}%
   \begin{tikzpicture}
     \def\ibdDiagramBlock{#1}
     \def\ibdDiagramTitle{#2}
@@ -130,7 +141,15 @@
     {\ifdefempty{\ibdDiagramTitle}{\ibdDiagramBlock}%
        {ibd [\ibdDiagramType] \ibdDiagramBlock\ [\,\ibdDiagramTitle\,]}};
 
+    % le cadre englobe le cartouche : si celui-ci est plus large que
+    % le contenu, le bord est s'aligne sur l'est du cartouche (+ marge)
     \coordinate (ibdNE) at (ibdInnerNE |- ibdtitle.north);
+    \pgfextractx{\ibdAx}{\pgfpointanchor{ibdNE}{center}}%
+    \pgfextractx{\ibdBx}{\pgfpointanchor{ibdtitle}{east}}%
+    \ifdim\ibdBx>\ibdAx
+      \coordinate (ibdNE) at
+        ($(ibdtitle.east |- ibdtitle.north)+(\ibdmargin,0)$);
+    \fi
     \draw[thick] (ibdSW) rectangle (ibdNE);
 
     % noeud cadre : ancres .west/.east/.north/.south/.center pour les
@@ -138,7 +157,9 @@
     \node[fit={(ibdSW) (ibdNE)}, inner sep=0pt, draw=none] (ibdframe) {};
     \node[fit={(ibdSW) (ibdNE)}, inner sep=0pt, draw=none] (frame) {};
 
-    % executions reportees : ports sur le cadre puis connecteurs
+    % executions reportees : blocs centres (le cadre existe), puis
+    % ports (cadre et supports reportes), puis connecteurs
+    \ibdDeferredBlocs
     \ibdDeferredPorts
     \ibdDeferredConns
   \end{tikzpicture}
@@ -164,6 +185,15 @@
 \tikzset{ombre/.store in=\ibdBlocShadow, ombre/.default=true, ombre=}
 \tikzset{titre/.store in=\ibdBlocTitle, titre/.default=true, titre=}
 \tikzset{fitlist/.store in=\ibdBlocFit, fitlist=}
+% hcenter=<y> : centre le bloc horizontalement dans le cadre (y en cm).
+% La creation est reportee en fin d'environnement : le cadre n'existe
+% pas encore pendant le corps. Les ports/connecteurs rattaches sont
+% reportes en cascade par le test d'existence du noeud.
+% Limites : pas de hcenter dans un fitlist ; le cadre est dimensionne
+% par le contenu NON centre (il faut un element qui donne la largeur).
+\tikzset{hcenter/.store in=\ibdBlocHCenter, hcenter/.default=0, hcenter=}
+\def\ibdHCenterRun{}
+\newdimen\ibdHCXd
 \newdimen\ibdTopY\newdimen\ibdBotY
 \NewDocumentCommand{\bloc}{O{} m m}{%
   \pgfkeysgetvalue{/ibd/bloc/font}{\ibdBlocFont}%
@@ -174,7 +204,8 @@
   \edef\ibdShadow{\pgfkeysvalueof{/ibd/bloc/ombre}}%
   \edef\ibdTitle{\pgfkeysvalueof{/ibd/bloc/titre}}%
   \edef\ibdInnerSep{\pgfkeysvalueof{/ibd/bloc/inner-sep}}%
-  \tikzset{ibdwidth=, ibdheight=, ref=, ombre=, titre=, fitlist=}%
+  \edef\ibdTextSep{\pgfkeysvalueof{/ibd/bloc/text-sep}}%
+  \tikzset{ibdwidth=, ibdheight=, ref=, ombre=, titre=, fitlist=, hcenter=}%
   % at= present dans #1 ne doit pas fuiter sur les noeuds suivants :
   % \tikzset modifie \tikz@node@at -> sauvegarde/restauration
   \let\ibdSavedAt\tikz@node@at
@@ -190,11 +221,24 @@
   \def\ibdBlocDraw{draw, thick}%
   \ifx\ibdRef\ibdTrue\def\ibdBlocDraw{draw, thick, dashed}\fi
   \ifx\ibdShadow\ibdTrue\edef\ibdBlocDraw{\ibdBlocDraw, drop shadow={opacity=0.45,shadow xshift=1.6pt,shadow yshift=-1.6pt}}\fi
+  % hcenter pose : report de la creation en fin d'environnement
+  % (sauf quand on execute justement le report, drapeau \ibdHCenterRun)
+  \def\ibdDoDraw{y}%
+  \ifdefempty{\ibdBlocHCenter}{}{\ifdefempty{\ibdHCenterRun}{\def\ibdDoDraw{}}{}}%
+  \ifdefempty{\ibdDoDraw}{%
+    % la bbox doit connaitre l'emprise verticale du bloc reporte (sinon
+    % le cadre, calcule avant sa creation, le rogne -- voire explose si
+    % tout le contenu est reporte) : on seme deux points a y +- H/2
+    \path ($(0,\ibdBlocHCenter)+(0,0.5*\ibdH)$) ($(0,\ibdBlocHCenter)-(0,0.5*\ibdH)$);
+    \edef\ibdHCTemp{\noexpand\ibdHCenterBloc{\ibdBlocHCenter}}%
+    \expandafter\g@addto@macro\expandafter\ibdDeferredBlocs\expandafter{\ibdHCTemp{#1}{#2}{#3}}%
+  }{%
   \ifdefempty{\ibdBlocFit}{%
     % ── bloc simple : le texte dimensionne le rectangle ──
     \ifx\ibdTitle\ibdTrue
       % bande-titre : titre en haut, corde dessous, corps en dessous
       \node[align=center, font=\ibdBlocFont, inner sep=1.5ex,
+            inner xsep=\ibdTextSep,
             #1] (#2-txt) {#3};
       \expandafter\node\expandafter[\ibdBlocDraw,
             fit={(#2-txt)}, inner sep=0pt,
@@ -207,6 +251,7 @@
     \else
       \expandafter\node\expandafter[\ibdBlocDraw, rectangle,
             align=center, minimum width=\ibdW, minimum height=\ibdH,
+            inner xsep=\ibdTextSep,
             font=\ibdBlocFont, fill=\ibdFill, #1] (#2) {#3};
     \fi
   }{%
@@ -233,7 +278,18 @@
     \ifx\ibdTitle\ibdTrue
       \draw[thick] (#2.west |- #2-txt.south) -- (#2.east |- #2-txt.south);
     \fi
-  }
+  }%
+  }%
+}
+% execution reportee d'un bloc hcenter : le cadre existe desormais.
+% at en coordonnees explicites ; hcenter reparse dans #2 est ignore
+% grace au drapeau \ibdHCenterRun.
+\newcommand{\ibdHCenterBloc}[4]{%
+  \pgfextractx{\ibdHCXd}{\pgfpointanchor{frame}{center}}%
+  \pgfmathsetlengthmacro{\ibdHCX}{\ibdHCXd}%
+  \def\ibdHCenterRun{1}%
+  \bloc[at={({\ibdHCX},{#1})}, #2]{#3}{#4}%
+  \def\ibdHCenterRun{}%
 }
 
 % =========================
@@ -255,16 +311,26 @@
 \tikzset{labelopts/.store in=\ibdPortLabOpts, labelopts=}
 \tikzset{labelsep/.store in=\ibdPortLabSep, labelsep=}
 \tikzset{portangle/.store in=\ibdPortAngleUser, portangle=}
+% extraction du noeud support dans sur= (texte avant le premier point)
+\def\ibdStripDot#1.#2\relax{\def\ibdSurBase{#1}}%
 \NewDocumentCommand{\port}{O{} m m}{%
   \tikzset{sur=}%
   \let\ibdSavedAt\tikz@node@at
   \tikzset{#1}%
   \let\tikz@node@at\ibdSavedAt
-  % report si le port est pose sur le cadre : frame n'existe qu'a la fin
-  \ibdStrIfInTF{\ibdPortOn}{frame}
-    {\xdef\ibdFramePortNames{\ibdFramePortNames,#2}%
-     \g@addto@macro\ibdDeferredPorts{\ibdPortDraw{#1}{#2}{#3}}}
+  % report si le port est pose sur le cadre, ou si le noeud support
+  % n'existe pas encore (bloc hcenter reporte) : creation en fin
+  % d'environnement, la file preserve l'ordre d'ecriture
+  \def\ibdPortDefer{}%
+  \ibdStrIfInTF{\ibdPortOn}{frame}{\def\ibdPortDefer{1}}{}%
+  \ifdefempty{\ibdPortOn}{}{%
+    \expandafter\ibdStripDot\ibdPortOn.\relax
+    \pgfutil@ifundefined{pgf@sh@ns@\ibdSurBase}{\def\ibdPortDefer{1}}{}%
+  }%
+  \ifdefempty{\ibdPortDefer}
     {\ibdPortDraw{#1}{#2}{#3}}
+    {\ibdStrIfInTF{\ibdPortOn}{frame}{\xdef\ibdFramePortNames{\ibdFramePortNames,#2}}{}%
+     \g@addto@macro\ibdDeferredPorts{\ibdPortDraw{#1}{#2}{#3}}}
 }
 % corps du port (immediat ou reporte) : recharge les defauts a
 % l'execution pour ne pas heriter des reglages d'un appel suivant
@@ -423,10 +489,13 @@
 %   ortho= (vide) : ligne droite ; h : H-V-H ; v : V-H-V
 %   flow=<texte>  : item flow -> triangle noir + label
 %   flowdir=forward|backward : sens du triangle
-%   flowpos=0..1  : position le long du trait
+%   labelseg=auto|1|2|3 : segment porteur du label et du triangle
+%   labelpos=0..1 : fraction le long du segment (semantique stm)
+%   mirror=true   : label de l'autre cote (swap, semantique stm)
 %   multa=/multb= : multiplicites pres des extremites
 %   opts={...}    : options tikz du \draw (couleur, epaisseur)
-%   mirror=true   : label de l'autre cote
+%   joint=<nom>   : cree un point de derivation nomme sur le trait
+%   jointpos=0..1 : position du joint le long du segment median
 % Le noeud label est nomme conn-<a>-<b>. Un connecteur rattache a un
 % port du cadre est reporte en fin de diagramme.
 \newdimen\ibdAy\newdimen\ibdBy\newdimen\ibdAx\newdimen\ibdBx
@@ -436,6 +505,11 @@
   \edef\ibdLst{,\ibdFramePortNames,}%
   \ibdStrIfInTF{\ibdLst}{,#2,}{\def\ibdDefer{1}}{}%
   \ibdStrIfInTF{\ibdLst}{,#3,}{\def\ibdDefer{1}}{}%
+  % extremite pas encore creee (port du cadre ou joint d'un connecteur
+  % reporte) -> on reporte aussi ; la file preserve l'ordre d'ecriture,
+  % donc le joint existe quand le connecteur dependant s'execute
+  \pgfutil@ifundefined{pgf@sh@ns@#2}{\def\ibdDefer{1}}{}%
+  \pgfutil@ifundefined{pgf@sh@ns@#3}{\def\ibdDefer{1}}{}%
   \ifdefempty{\ibdDefer}{%
     \ibdConnDraw{#1}{#2}{#3}{#4}%
   }{%
@@ -446,54 +520,55 @@
   % conn/font n'est pas dans le reset (style global) : on le sauvegarde
   % pour qu'un font= local ne fuie pas sur les connecteurs suivants
   \pgfkeysgetvalue{/ibd/conn/font}{\ibdConnFontSaved}%
-  \pgfkeys{/ibd/conn/.cd, ortho=, flow=, flowtri=false, flowdir=forward, flowpos=0.5,
-           mirror=false, multa=, multb=, opts=, labelpos=auto}%
+  \pgfkeys{/ibd/conn/.cd, ortho=, flow=, flowtri=false, flowdir=forward,
+           mirror=false, multa=, multb=, opts=, labelseg=auto, labelpos=0.5,
+           joint=, jointpos=0.5}%
   \pgfkeys{/ibd/conn/.cd,#1}%
   \edef\ibdOrtho{\pgfkeysvalueof{/ibd/conn/ortho}}%
   \edef\ibdFlow{\pgfkeysvalueof{/ibd/conn/flow}}%
   \edef\ibdFlowDir{\pgfkeysvalueof{/ibd/conn/flowdir}}%
-  \edef\ibdFlowPos{\pgfkeysvalueof{/ibd/conn/flowpos}}%
   \edef\ibdMirror{\pgfkeysvalueof{/ibd/conn/mirror}}%
   \edef\ibdMultA{\pgfkeysvalueof{/ibd/conn/multa}}%
   \edef\ibdMultB{\pgfkeysvalueof{/ibd/conn/multb}}%
   \edef\ibdConnOpts{\pgfkeysvalueof{/ibd/conn/opts}}%
   \pgfkeysgetvalue{/ibd/conn/font}{\ibdConnFont}%
-  \edef\ibdLabPos{\pgfkeysvalueof{/ibd/conn/labelpos}}%
-  \def\ibdTrue{true}\def\ibdAutoK{auto}%
+  \edef\ibdLabelSeg{\pgfkeysvalueof{/ibd/conn/labelseg}}%
+  \edef\ibdLabelPos{\pgfkeysvalueof{/ibd/conn/labelpos}}%
+  \def\ibdTrue{true}%
+  \def\ibdSegOne{1}\def\ibdSegTwo{2}\def\ibdSegThree{3}%
   % drapeau triangle : flow non vide OU flowtri=true
   \edef\ibdFlowTriF{\pgfkeysvalueof{/ibd/conn/flowtri}}%
   \def\ibdHasFlowTri{}%
   \ifdefempty{\ibdFlow}{}{\def\ibdHasFlowTri{y}}%
   \ifx\ibdFlowTriF\ibdTrue\def\ibdHasFlowTri{y}\fi
-  % labelpos=auto -> auto (+swap si mirror), sinon cote explicite
-  \def\ibdLabelSide{\ibdLabPos}%
-  \ifx\ibdLabPos\ibdAutoK
-    \ifx\ibdMirror\ibdTrue\def\ibdLabelSide{auto, swap}\fi
-  \fi
+  % mirror -> swap : exactement la logique stm (\stmLabelSide)
+  \def\ibdLabelSide{}%
+  \ifx\ibdMirror\ibdTrue\def\ibdLabelSide{swap}\fi
   % label : #4 prioritaire, sinon le flow sert de label
-  \def\ibdCLabel{#4}%
   % \let (pas \def) : sinon \ibdCLabel contient le token \ibdFlow et
-  % \ifdefempty ne voit plus qu'il est vide -> carre blanc sur le trait
+  % \ifdefempty ne voit plus qu'il est vide
+  \def\ibdCLabel{#4}%
   \ifdefempty{\ibdCLabel}{\let\ibdCLabel\ibdFlow}{}%
-  % node distance : le label flotte au-dessus de la ligne
-  % (sinon auto colle le texte au trait)
-  % \edef : \ibdLabelSide («auto, swap») doit etre developpe AVANT le
-  % decoupage pgfkeys, sinon «auto, swap» est pris pour un seul nom de
-  % cle ; \unexpanded protege la fonte
-  \edef\ibdLabOpts{name=conn-#2-#3, \ibdLabelSide,
-                  align=center, inner sep=2pt, fill=white, node distance=6pt,
-                  font=\unexpanded\expandafter{\ibdConnFont}}%
-  % label vide -> coordinate : sinon le fill=white laisse un carre
-  % blanc sur le trait
-  \ifdefempty{\ibdCLabel}
-    {\tikzset{ibdConnLabSty/.style={coordinate}}}
-    {\tikzset{ibdConnLabSty/.style/.expand once=\ibdLabOpts}}%
+  % joint de derivation sur le connecteur : style coordinate invisible
+  % si pas de joint demande
+  \edef\ibdJointName{\pgfkeysvalueof{/ibd/conn/joint}}%
+  \edef\ibdJointPos{\pgfkeysvalueof{/ibd/conn/jointpos}}%
+  \ifdefempty{\ibdJointName}
+    {\tikzset{ibdConnJointSty/.style={coordinate}}}
+    {\pgfkeysgetvalue{/ibd/joint/size}{\ibdJointSize}%
+     \edef\ibdJointOpts{circle, fill, inner sep=0pt,
+                        minimum size=\ibdJointSize, name=\ibdJointName}%
+     \tikzset{ibdConnJointSty/.style/.expand once=\ibdJointOpts}}%
+  % IMPORTANT (piege pgfkeys) : les options des noeuds sont ecrites
+  % inline comme dans stm -- les virgules doivent etre litterales dans
+  % la liste ; une macro ne peut se developper qu'en UNE cle ou valeur
+  % (\ibdLabelSide = vide ou swap, jamais «auto, swap»).
   \pgfextracty{\ibdAy}{\pgfpointanchor{#2}{center}}%
   \pgfextracty{\ibdBy}{\pgfpointanchor{#3}{center}}%
   \pgfextractx{\ibdAx}{\pgfpointanchor{#2}{center}}%
   \pgfextractx{\ibdBx}{\pgfpointanchor{#3}{center}}%
   \edef\ibdDrawOpts{thick, \ibdConnOpts}%
-  \def\ibdH{h}\def\ibdV{v}%
+  \def\ibdH{h}\def\ibdV{v}\def\ibdVH{vh}\def\ibdHV{hv}%
   \ifx\ibdOrtho\ibdH
     % ----- escalier H-V-H : milieu sur les bords est/ouest -----
     \def\ibdAnchA{east}\def\ibdAnchB{west}%
@@ -504,21 +579,40 @@
     \pgfextracty{\ibdByB}{\pgfpointanchor{#3}{\ibdAnchB}}%
     \pgfmathsetlengthmacro{\ibdMx}{(\ibdAxB+\ibdBxB)/2}%
     \ifdim\ibdAyB=\ibdByB\relax
-      % segment median degenere -> simple ligne droite, auto refonctionne
+      % segment median degenere -> simple ligne droite
       \expandafter\draw\expandafter[\ibdDrawOpts]
         (#2) -- node[ibdConnMult,pos=0.10]{\ibdMultA}
-              node[ibdConnLabSty,pos=\ibdFlowPos]{\ibdCLabel}
+              node[pos=\ibdLabelPos, name=conn-#2-#3, auto, \ibdLabelSide,
+                   align=center, font=\ibdConnFont]{\ibdCLabel}
+              node[ibdConnJointSty,pos=\ibdJointPos]{}
               node[ibdConnMult,pos=0.90]{\ibdMultB} (#3);
-      \pgfmathsetmacro{\ibdTriA}{\ibdBxB>\ibdAxB ? 0 : 180}%
-      \ifx\ibdFlowDir\ibdBack\pgfmathsetmacro{\ibdTriA}{\ibdTriA+180}\fi
-      \pgfmathsetlengthmacro{\ibdTriX}{\ibdAxB+\ibdFlowPos*(\ibdBxB-\ibdAxB)}%
-      \ifdefempty{\ibdHasFlowTri}{}{\ibdFlowTri{\ibdTriX}{\ibdAyB}{\ibdTriA}}%
+      \ibdFlowTriSeg{\ibdAxB}{\ibdAyB}{\ibdBxB}{\ibdByB}{\ibdLabelPos}%
     \else
-      \expandafter\draw\expandafter[\ibdDrawOpts]
-        (#2) -- node[ibdConnMult,pos=0.14]{\ibdMultA}
-        (\ibdMx,\ibdAyB) -- node[ibdConnLabSty,pos=\ibdFlowPos]{\ibdCLabel}
-        (\ibdMx,\ibdByB) -- node[ibdConnMult,pos=0.86]{\ibdMultB} (#3);
-      \ibdFlowTriV{\ibdMx}{\ibdAyB}{\ibdByB}%
+      \ifx\ibdLabelSeg\ibdSegOne
+        \expandafter\draw\expandafter[\ibdDrawOpts]
+          (#2) -- node[ibdConnMult,pos=0.14]{\ibdMultA}
+                node[pos=\ibdLabelPos, name=conn-#2-#3, auto, \ibdLabelSide,
+                     align=center, font=\ibdConnFont]{\ibdCLabel}
+          (\ibdMx,\ibdAyB) -- node[ibdConnJointSty,pos=\ibdJointPos]{}
+          (\ibdMx,\ibdByB) -- node[ibdConnMult,pos=0.86]{\ibdMultB} (#3);
+        \ibdFlowTriSeg{\ibdAxB}{\ibdAyB}{\ibdMx}{\ibdAyB}{\ibdLabelPos}%
+      \else\ifx\ibdLabelSeg\ibdSegThree
+        \expandafter\draw\expandafter[\ibdDrawOpts]
+          (#2) -- node[ibdConnMult,pos=0.14]{\ibdMultA}
+          (\ibdMx,\ibdAyB) -- node[ibdConnJointSty,pos=\ibdJointPos]{}
+          (\ibdMx,\ibdByB) -- node[pos=\ibdLabelPos, name=conn-#2-#3, auto, \ibdLabelSide,
+                   align=center, font=\ibdConnFont]{\ibdCLabel}
+                node[ibdConnMult,pos=0.86]{\ibdMultB} (#3);
+        \ibdFlowTriSeg{\ibdMx}{\ibdByB}{\ibdBxB}{\ibdByB}{\ibdLabelPos}%
+      \else
+        \expandafter\draw\expandafter[\ibdDrawOpts]
+          (#2) -- node[ibdConnMult,pos=0.14]{\ibdMultA}
+          (\ibdMx,\ibdAyB) -- node[pos=\ibdLabelPos, name=conn-#2-#3, auto, \ibdLabelSide,
+                   align=center, font=\ibdConnFont]{\ibdCLabel}
+                node[ibdConnJointSty,pos=\ibdJointPos]{}
+          (\ibdMx,\ibdByB) -- node[ibdConnMult,pos=0.86]{\ibdMultB} (#3);
+        \ibdFlowTriSeg{\ibdMx}{\ibdAyB}{\ibdMx}{\ibdByB}{\ibdLabelPos}%
+      \fi\fi
     \fi
   \else\ifx\ibdOrtho\ibdV
     % ----- escalier V-H-V : milieu sur les bords nord/sud -----
@@ -533,61 +627,131 @@
       % segment median degenere -> simple ligne droite
       \expandafter\draw\expandafter[\ibdDrawOpts]
         (#2) -- node[ibdConnMult,pos=0.10]{\ibdMultA}
-              node[ibdConnLabSty,pos=\ibdFlowPos]{\ibdCLabel}
+              node[pos=\ibdLabelPos, name=conn-#2-#3, auto, \ibdLabelSide,
+                   align=center, font=\ibdConnFont]{\ibdCLabel}
+              node[ibdConnJointSty,pos=\ibdJointPos]{}
               node[ibdConnMult,pos=0.90]{\ibdMultB} (#3);
-      \pgfmathsetmacro{\ibdTriA}{\ibdByB>\ibdAyB ? 90 : -90}%
-      \ifx\ibdFlowDir\ibdBack\pgfmathsetmacro{\ibdTriA}{\ibdTriA+180}\fi
-      \pgfmathsetlengthmacro{\ibdTriY}{\ibdAyB+\ibdFlowPos*(\ibdByB-\ibdAyB)}%
-      \ifdefempty{\ibdHasFlowTri}{}{\ibdFlowTri{\ibdAxB}{\ibdTriY}{\ibdTriA}}%
+      \ibdFlowTriSeg{\ibdAxB}{\ibdAyB}{\ibdBxB}{\ibdByB}{\ibdLabelPos}%
+    \else
+      \ifx\ibdLabelSeg\ibdSegOne
+        \expandafter\draw\expandafter[\ibdDrawOpts]
+          (#2) -- node[ibdConnMult,pos=0.14]{\ibdMultA}
+                node[pos=\ibdLabelPos, name=conn-#2-#3, auto, \ibdLabelSide,
+                     align=center, font=\ibdConnFont]{\ibdCLabel}
+          (\ibdAxB,\ibdMy) -- node[ibdConnJointSty,pos=\ibdJointPos]{}
+          (\ibdBxB,\ibdMy) -- node[ibdConnMult,pos=0.86]{\ibdMultB} (#3);
+        \ibdFlowTriSeg{\ibdAxB}{\ibdAyB}{\ibdAxB}{\ibdMy}{\ibdLabelPos}%
+      \else\ifx\ibdLabelSeg\ibdSegThree
+        \expandafter\draw\expandafter[\ibdDrawOpts]
+          (#2) -- node[ibdConnMult,pos=0.14]{\ibdMultA}
+          (\ibdAxB,\ibdMy) -- node[ibdConnJointSty,pos=\ibdJointPos]{}
+          (\ibdBxB,\ibdMy) -- node[pos=\ibdLabelPos, name=conn-#2-#3, auto, \ibdLabelSide,
+                   align=center, font=\ibdConnFont]{\ibdCLabel}
+                node[ibdConnMult,pos=0.86]{\ibdMultB} (#3);
+        \ibdFlowTriSeg{\ibdBxB}{\ibdMy}{\ibdBxB}{\ibdByB}{\ibdLabelPos}%
+      \else
+        \expandafter\draw\expandafter[\ibdDrawOpts]
+          (#2) -- node[ibdConnMult,pos=0.14]{\ibdMultA}
+          (\ibdAxB,\ibdMy) -- node[pos=\ibdLabelPos, name=conn-#2-#3, auto, \ibdLabelSide,
+                   align=center, font=\ibdConnFont]{\ibdCLabel}
+                node[ibdConnJointSty,pos=\ibdJointPos]{}
+          (\ibdBxB,\ibdMy) -- node[ibdConnMult,pos=0.86]{\ibdMultB} (#3);
+        \ibdFlowTriSeg{\ibdAxB}{\ibdMy}{\ibdBxB}{\ibdMy}{\ibdLabelPos}%
+      \fi\fi
+    \fi
+  \else\ifx\ibdOrtho\ibdVH
+    % ----- angle |- : vertical puis horizontal (stm style=angle anglekind=vh)
+    % sortie nord/sud de #2, entree est/ouest de #3, coin (AxB,ByB)
+    \def\ibdAnchA{north}\def\ibdAnchB{west}%
+    \ifdim\ibdAy>\ibdBy\def\ibdAnchA{south}\fi
+    \ifdim\ibdAx>\ibdBx\def\ibdAnchB{east}\fi
+    \pgfextractx{\ibdAxB}{\pgfpointanchor{#2}{\ibdAnchA}}%
+    \pgfextracty{\ibdAyB}{\pgfpointanchor{#2}{\ibdAnchA}}%
+    \pgfextractx{\ibdBxB}{\pgfpointanchor{#3}{\ibdAnchB}}%
+    \pgfextracty{\ibdByB}{\pgfpointanchor{#3}{\ibdAnchB}}%
+    % labelseg auto -> segment le plus long (semantique stm pour angle)
+    \pgfmathsetlengthmacro{\ibdLenA}{abs(\ibdByB-\ibdAyB)}%
+    \pgfmathsetlengthmacro{\ibdLenB}{abs(\ibdBxB-\ibdAxB)}%
+    \let\ibdSegEff\ibdLabelSeg%
+    \ifx\ibdLabelSeg\ibdSegOne\else\ifx\ibdLabelSeg\ibdSegTwo\else
+      \ifdim\ibdLenA>\ibdLenB\def\ibdSegEff{1}\else\def\ibdSegEff{2}\fi
+    \fi\fi
+    \ifx\ibdSegEff\ibdSegTwo
+      \expandafter\draw\expandafter[\ibdDrawOpts]
+        (#2) -- node[ibdConnMult,pos=0.14]{\ibdMultA}
+              node[ibdConnJointSty,pos=\ibdJointPos]{}
+        (\ibdAxB,\ibdByB) -- node[pos=\ibdLabelPos, name=conn-#2-#3, auto, \ibdLabelSide,
+                 align=center, font=\ibdConnFont]{\ibdCLabel}
+              node[ibdConnMult,pos=0.86]{\ibdMultB} (#3);
+      \ibdFlowTriSeg{\ibdAxB}{\ibdByB}{\ibdBxB}{\ibdByB}{\ibdLabelPos}%
     \else
       \expandafter\draw\expandafter[\ibdDrawOpts]
         (#2) -- node[ibdConnMult,pos=0.14]{\ibdMultA}
-        (\ibdAxB,\ibdMy) -- node[ibdConnLabSty,pos=\ibdFlowPos]{\ibdCLabel}
-        (\ibdBxB,\ibdMy) -- node[ibdConnMult,pos=0.86]{\ibdMultB} (#3);
-      \ibdFlowTriH{\ibdMy}{\ibdAxB}{\ibdBxB}%
+              node[pos=\ibdLabelPos, name=conn-#2-#3, auto, \ibdLabelSide,
+                   align=center, font=\ibdConnFont]{\ibdCLabel}
+              node[ibdConnJointSty,pos=\ibdJointPos]{}
+        (\ibdAxB,\ibdByB) -- node[ibdConnMult,pos=0.86]{\ibdMultB} (#3);
+      \ibdFlowTriSeg{\ibdAxB}{\ibdAyB}{\ibdAxB}{\ibdByB}{\ibdLabelPos}%
+    \fi
+  \else\ifx\ibdOrtho\ibdHV
+    % ----- angle -| : horizontal puis vertical (stm anglekind=hv)
+    % sortie est/ouest de #2, entree nord/sud de #3, coin (BxB,AyB)
+    \def\ibdAnchA{east}\def\ibdAnchB{south}%
+    \ifdim\ibdAx>\ibdBx\def\ibdAnchA{west}\fi
+    \ifdim\ibdAy>\ibdBy\def\ibdAnchB{north}\fi
+    \pgfextractx{\ibdAxB}{\pgfpointanchor{#2}{\ibdAnchA}}%
+    \pgfextracty{\ibdAyB}{\pgfpointanchor{#2}{\ibdAnchA}}%
+    \pgfextractx{\ibdBxB}{\pgfpointanchor{#3}{\ibdAnchB}}%
+    \pgfextracty{\ibdByB}{\pgfpointanchor{#3}{\ibdAnchB}}%
+    \pgfmathsetlengthmacro{\ibdLenA}{abs(\ibdBxB-\ibdAxB)}%
+    \pgfmathsetlengthmacro{\ibdLenB}{abs(\ibdByB-\ibdAyB)}%
+    \let\ibdSegEff\ibdLabelSeg%
+    \ifx\ibdLabelSeg\ibdSegOne\else\ifx\ibdLabelSeg\ibdSegTwo\else
+      \ifdim\ibdLenA>\ibdLenB\def\ibdSegEff{1}\else\def\ibdSegEff{2}\fi
+    \fi\fi
+    \ifx\ibdSegEff\ibdSegTwo
+      \expandafter\draw\expandafter[\ibdDrawOpts]
+        (#2) -- node[ibdConnMult,pos=0.14]{\ibdMultA}
+              node[ibdConnJointSty,pos=\ibdJointPos]{}
+        (\ibdBxB,\ibdAyB) -- node[pos=\ibdLabelPos, name=conn-#2-#3, auto, \ibdLabelSide,
+                 align=center, font=\ibdConnFont]{\ibdCLabel}
+              node[ibdConnMult,pos=0.86]{\ibdMultB} (#3);
+      \ibdFlowTriSeg{\ibdBxB}{\ibdAyB}{\ibdBxB}{\ibdByB}{\ibdLabelPos}%
+    \else
+      \expandafter\draw\expandafter[\ibdDrawOpts]
+        (#2) -- node[ibdConnMult,pos=0.14]{\ibdMultA}
+              node[pos=\ibdLabelPos, name=conn-#2-#3, auto, \ibdLabelSide,
+                   align=center, font=\ibdConnFont]{\ibdCLabel}
+              node[ibdConnJointSty,pos=\ibdJointPos]{}
+        (\ibdBxB,\ibdAyB) -- node[ibdConnMult,pos=0.86]{\ibdMultB} (#3);
+      \ibdFlowTriSeg{\ibdAxB}{\ibdAyB}{\ibdBxB}{\ibdAyB}{\ibdLabelPos}%
     \fi
   \else
     % ----- ligne droite -----
     \expandafter\draw\expandafter[\ibdDrawOpts]
       (#2) -- node[ibdConnMult,pos=0.10]{\ibdMultA}
-            node[ibdConnLabSty,pos=\ibdFlowPos]{\ibdCLabel}
+            node[pos=\ibdLabelPos, name=conn-#2-#3, auto, \ibdLabelSide,
+                 align=center, font=\ibdConnFont]{\ibdCLabel}
+            node[ibdConnJointSty,pos=\ibdJointPos]{}
             node[ibdConnMult,pos=0.90]{\ibdMultB} (#3);
-    \ibdFlowTriLine{#2}{#3}%
-  \fi\fi
-  \pgfkeyslet{/ibd/conn/font}\ibdConnFontSaved
+    \ibdFlowTriSeg{\ibdAx}{\ibdAy}{\ibdBx}{\ibdBy}{\ibdLabelPos}%
+  \fi\fi\fi\fi
+  \pgfkeyslet{/ibd/conn/font}{\ibdConnFontSaved}%
 }
 \tikzset{ibdConnMult/.style={inner sep=1pt, font=\scriptsize, auto}}
 % --- triangle item flow (plein, pointe dans le sens du flux) ---
-% apex sur la ligne a flowpos, base 3pt en arriere, demi-largeur 1.7pt
+% apex sur la ligne a labelpos, base 3pt en arriere, demi-largeur 1.7pt
 \def\ibdBack{backward}
-\newcommand{\ibdFlowTriLine}[2]{%
+% \ibdFlowTriSeg{x1}{y1}{x2}{y2}{pos} : triangle a la fraction pos du
+% segment (x1,y1)->(x2,y2), oriente dans le sens du flux (atan2)
+\newcommand{\ibdFlowTriSeg}[5]{%
   \ifdefempty{\ibdHasFlowTri}{}{%
-    \pgfmathsetmacro{\ibdTriA}{atan2(\ibdBy-\ibdAy,\ibdBx-\ibdAx)}%
+    \pgfmathsetmacro{\ibdTriA}{atan2(#4-#2,#3-#1)}%
     \ifx\ibdFlowDir\ibdBack\pgfmathsetmacro{\ibdTriA}{\ibdTriA+180}\fi
-    \pgfmathsetlengthmacro{\ibdTriX}{\ibdAx+\ibdFlowPos*(\ibdBx-\ibdAx)}%
-    \pgfmathsetlengthmacro{\ibdTriY}{\ibdAy+\ibdFlowPos*(\ibdBy-\ibdAy)}%
+    \pgfmathsetlengthmacro{\ibdTriX}{#1+#5*(#3-#1)}%
+    \pgfmathsetlengthmacro{\ibdTriY}{#2+#5*(#4-#2)}%
     \ibdFlowTri{\ibdTriX}{\ibdTriY}{\ibdTriA}%
-  }
-}
-% segment vertical (ortho h) : x, y1->y2 (dimens avec unite pt)
-\newcommand{\ibdFlowTriV}[3]{%
-  \ifdefempty{\ibdHasFlowTri}{}{%
-    \pgfmathsetmacro{\ibdTriA}{#3>#2 ? 90 : -90}%
-    \ifx\ibdFlowDir\ibdBack\pgfmathsetmacro{\ibdTriA}{\ibdTriA+180}\fi
-    \pgfmathsetlengthmacro{\ibdTriY}{#2+\ibdFlowPos*(#3-#2)}%
-    \pgfmathsetlengthmacro{\ibdTriX}{#1}%
-    \ibdFlowTri{\ibdTriX}{\ibdTriY}{\ibdTriA}%
-  }
-}
-% segment horizontal (ortho v)
-\newcommand{\ibdFlowTriH}[3]{%
-  \ifdefempty{\ibdHasFlowTri}{}{%
-    \pgfmathsetmacro{\ibdTriA}{#3>#2 ? 0 : 180}%
-    \ifx\ibdFlowDir\ibdBack\pgfmathsetmacro{\ibdTriA}{\ibdTriA+180}\fi
-    \pgfmathsetlengthmacro{\ibdTriX}{#2+\ibdFlowPos*(#3-#2)}%
-    \pgfmathsetlengthmacro{\ibdTriY}{#1}%
-    \ibdFlowTri{\ibdTriX}{\ibdTriY}{\ibdTriA}%
-  }
+  }%
 }
 % #1/#2 = longueurs pgfmathsetlengthmacro (deja avec unite pt)
 \newcommand{\ibdFlowTri}[3]{%

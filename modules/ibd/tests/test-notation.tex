@@ -38,7 +38,7 @@
   \port[sur=c4.west,dir=in]{p4i}{}
   % ligne droite + label ; ortho h avec flow ; ortho v en escalier
   \connect{p1s}{p3n}[droite]
-  \connect[ortho=h,flow=Eau : Fluide, labelpos=above]{p1o}{p2i}
+  \connect[ortho=h,flow=Eau : Fluide]{p1o}{p2i}
   \connect[ortho=v,flow=activate : 5vdc]{p3o}{p4i}
   \joint[at={($(p1s)!0.6!(p3n)$)}]{j1}
 \end{amIBD}

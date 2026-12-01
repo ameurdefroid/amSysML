@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.2.1] - 2026-11-30
+### Changed
+- **`ibd` : rupture de compatibilite sur `\connect` — semantique des transitions `stm`** :
+  - `labelpos` devient une **fraction 0..1** le long du segment porteur (les positions cardinales `above`/`below`/... sont supprimees sur `\connect` — elles restent valides sur `\port`)
+  - nouvelle cle `labelseg=auto/1/2/3` : segment porteur du label et du triangle (milieu pour les escaliers, plus long pour les angles)
+  - `mirror=true` inverse le cote du label, comme `stm`
+  - `ortho=vh` / `ortho=hv` : angles simples `|-` / `-|` (le `style=angle` de stm)
+  - `flowpos` supprime (utiliser `labelpos`)
+  - labels flottants perpendiculaires hors du trait, sans fond blanc — logique `stm` (`auto` TikZ)
+- `\bloc[hcenter=<y>]` : centrage horizontal automatique dans le cadre (creation differee en fin d'environnement, cascade ports/connecteurs)
+- `\connect[joint=<nom>, jointpos=0..1]` : point de jonction cree dans le connecteur, reutilisable comme extremite (deferral automatique)
+- nouvelle cle `bloc/text-sep` (defaut `10pt`) : retrait horizontal du texte dans les blocs pour degager les ports
+- cartouche : le cadre s'elargit si le titre depasse le contenu
+- tous les exemples et tests `ibd` reecrits avec la nouvelle syntaxe
+
 ## [v0.2.0] - 2026-11-30
 ### Added
 - nouveau module `ibd` : diagrammes de blocs internes SysML
