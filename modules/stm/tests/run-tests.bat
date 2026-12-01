@@ -23,9 +23,9 @@ for %%f in (*.tex) do (
 
 echo.
 if %FAIL%==1 (
-  echo %COUNT% fichier(s) teste(s) -- ECHECS detectes ^(voir *.out^)
+  echo %COUNT% fichier^(s^) teste^(s^) -- ECHECS detectes ^(voir *.out^)
   exit /b 1
 ) else (
-  echo %COUNT% fichier(s) teste(s) -- TOUS LES TESTS PASSENT
+  echo %COUNT% fichier^(s^) teste^(s^) -- TOUS LES TESTS PASSENT
   exit /b 0
 )

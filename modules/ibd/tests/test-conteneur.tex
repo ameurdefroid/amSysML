@@ -1,0 +1,30 @@
+% Test : bloc conteneur (parts imbriquees)
+%  - fitlist={(n1)(n2)} : le bloc englobe ses parts
+%  - titre : bande-titre du conteneur
+%  - ports sur le conteneur ET sur les parts internes
+%  - connecteurs traversants (cadre -> conteneur -> part)
+%  - inner-sep : marge du fit
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\begin{amIBD}[TapisCourse][ensemble mobile]
+  \ibdset{bloc/inner-sep=7mm}
+  \bloc{mo}{m : Moteur}
+  \bloc[right=1cm of mo]{po}{p : Poulies}
+  \bloc[below=1cm of mo]{ta}{t : Tapis}
+  \bloc[fitlist={(mo)(po)(ta)},titre]{em}{: ensemble mobile}
+  \port[sur={em.west |- mo},dir=in,labelpos=below]{emw}{pwm}
+  \port[sur=mo.west,dir=in]{moi}{}
+  \port[sur={em.east |- ta},dir=out,labelpos=below]{eme}{pct}
+  \port[sur=ta.east,dir=out]{tao}{}
+  \port[sur={frame.west |- mo},dir=in,labelpos=above]{fvm}{vitesse}
+  \port[sur={frame.east |- ta},dir=out,labelpos=above]{fpc}{pc}
+  \connect{fvm}{emw}
+  \connect{emw}{moi}
+  \connect{tao}{eme}
+  \connect{eme}{fpc}
+\end{amIBD}
+
+\end{document}

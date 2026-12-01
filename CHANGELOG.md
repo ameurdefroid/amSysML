@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.2.0] - 2026-11-30
+### Added
+- nouveau module `ibd` : diagrammes de blocs internes SysML
+- `\bloc` : part SysML `nom : Type`, `ref` (bord pointillé), `ombre` (porte), `titre` (bande-titre), `ibdwidth`/`ibdheight` locaux, `fitlist=(n1)(n2)` pour les conteneurs (frontière sur le calque `background`, imbrication possible)
+- `\port` : carré de port à cheval sur une ancre (`sur=<bloc>.<ancre>`), `dir=in|out|inout|none`, `portangle` ; ports du cadre (`sur=frame.*`) différés en fin de diagramme avec label diagonal automatique ; `labelpos` cardinaux + diagonales, `labelsep`, `labelopts` (style TikZ brut)
+- `\connect` : tracé droit ou orthogonal (`ortho=h|v`), item flows (`flow=` + triangle noir orienté `flowdir=forward|backward`, position `flowpos`), `flowtri` (triangle sans label), multiplicités `multa`/`multb`, `mirror`, `labelpos`, `font`, `opts` ; connecteurs vers ports du cadre reportés automatiquement ; label nommé `conn-<a>-<b>`
+- `\joint` : point de dérivation pour les embranchements de flux
+- `\ibdnote` : note à coin replié + `link=` (trait pointillé vers l'élément commenté)
+- environnement `amIBD` + cartouche `ibd [type] bloc [titre]` (3e argument optionnel pour le type : `Block`/`System`)
+- `\ibdset` : dictionnaire global `/ibd` (`bloc/*`, `port/*`, `joint/*`, `conn/*`, `note/*`, `diagram/*`)
+- 9 exemples standalone `ibd-*` (antilock, pmc, tapis, radio, sed, slider, chaudiere, portail, notation)
+- 8 tests par feature + `run-tests.bat` (convention stm)
+- documentation `ibd.tex` (fr) + `ibd_english.tex` (en)
+
 ## [v0.1.1] - 2026-11-25
 ### Added
 - nouveau module `uc` : diagrammes de cas d'utilisation SysML

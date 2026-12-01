@@ -1,0 +1,29 @@
+% Test : \bloc
+%  - label libre : «nom : Type», «: Type», multiplicite [n]
+%  - ref : bord en pointilles (reference property)
+%  - ombre : ombre portee (style MagicDraw)
+%  - titre : bande-titre
+%  - placement : at= absolu, right=of relatif, ibdwidth=/ibdheight=
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\begin{amIBD}[MonBloc][notation]
+  \bloc[at={(0,0)}]{b1}{moteur : MoteurDC}
+  \bloc[at={(4.5,0)}]{b2}{: Capteur}
+  \bloc[at={(9,0)}]{b3}{reduc : Réducteur[2]}
+  \bloc[at={(0,-3)},ref]{b4}{: Externe}
+  \bloc[at={(4.5,-3)},ombre]{b5}{: Ombres}
+  \bloc[at={(9,-3)},titre]{b6}{: Conteneur}
+\end{amIBD}
+
+\bigskip
+
+\begin{amIBD}[BlocDim][dimensions]
+  \bloc[at={(0,0)},ibdwidth=5cm,ibdheight=2.5cm]{d1}{: Grand}
+  \bloc[right=2cm of d1]{d2}{: Petit}
+  \bloc[below=1cm of d1]{d3}{: Bas}
+\end{amIBD}
+
+\end{document}

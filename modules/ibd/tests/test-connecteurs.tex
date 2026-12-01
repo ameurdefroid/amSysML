@@ -1,0 +1,44 @@
+% Test : \connect + \joint
+%  - ligne droite avec [label] en 4e argument
+%  - ortho=h (escalier H-V-H) / ortho=v (V-H-V)
+%  - flow=<texte> : triangle item flow + label  (nom : type)
+%  - flowdir=backward, flowpos=, mirror=true, labelpos=
+%  - multa=/multb= : multiplicites aux extremites
+%  - joint : point noir de derivation
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\begin{amIBD}[BlocConn][connexions]
+  \bloc[at={(0,0)}]{c1}{: A}
+  \bloc[at={(8,0)}]{c2}{: B}
+  \bloc[at={(0,-3.4)}]{c3}{: C}
+  \bloc[at={(8,-3.4)}]{c4}{: D}
+  \port[sur=c1.east,dir=out,labelpos=above]{p1o}{o}
+  \port[sur=c2.west,dir=in,labelpos=above]{p2i}{i}
+  \port[sur=c1.south,dir=out]{p1s}{}
+  \port[sur=c3.north,dir=in]{p3n}{}
+  \port[sur=c3.east,dir=out]{p3o}{}
+  \port[sur=c4.west,dir=in]{p4i}{}
+  \connect{p1s}{p3n}[droite]
+  \connect[ortho=h,flow=Eau : Fluide,labelpos=above]{p1o}{p2i}
+  \connect[ortho=v,flow=activate : 5vdc]{p3o}{p4i}
+  \joint[at={($(p1s)!0.6!(p3n)$)}]{j1}
+\end{amIBD}
+
+\bigskip
+
+\begin{amIBD}[BlocMult][mults + backward]
+  \bloc[at={(0,0)}]{m1}{: A}
+  \bloc[at={(8.5,0)}]{m2}{: B}
+  \port[sur=m1.east,dir=out]{m1o}{}
+  \port[sur=m2.west,dir=in]{m2i}{}
+  \connect[multa=1,multb=2,flow=Eau : Fluide,flowdir=backward,
+           mirror=true]{m1o}{m2i}
+  \port[sur=m1.south,dir=out]{m1s}{}
+  \port[sur=m2.south,dir=in]{m2s}{}
+  \connect[ortho=h,opts={red}]{m1s}{m2s}[couleur]
+\end{amIBD}
+
+\end{document}

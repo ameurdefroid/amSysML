@@ -1,0 +1,86 @@
+% Exemple : slider (conteneurs imbriques : motoreducteur dans rail motorise) | Mots-cles : fitlist imbrique, ports traversants a 3 frontieres, | chaine energie mecanique
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amIBD}[Slider][Diagramme des blocs internes]
+  % ---- boitier de commande ----
+  \bloc[at={(1.1,-0.9)},ibdwidth=3.8cm]{carte}{: carte réseau}
+  \bloc[at={(1.1,-2.5)},ibdwidth=3.8cm]{ardu}{: microcontroleur Arduino}
+  \bloc[at={(1.1,-4.1)},ibdwidth=3.8cm]{pont}{: pont en H}
+  \ibdset{bloc/inner-sep=8mm}
+  \bloc[at={(1.1,-2.5)},fitlist=(carte)(ardu)(pont),titre]{bc}{: boitier de commande}
+  % ---- rail motorise > motoreducteur ----
+  \bloc[at={(7.1,-1.7)},ibdwidth=3.6cm]{cod}{: codeur incrémental}
+  \bloc[at={(7.1,-3.4)},ibdwidth=3.6cm]{mot}{: moteur}
+  \bloc[at={(7.1,-2.55)},fitlist=(cod)(mot),titre]{mred}{: motoreducteur}
+  \bloc[at={(11.4,-3.4)},ibdwidth=2.6cm]{red}{: reducteur}
+  \bloc[at={(14.6,-3.4)},ibdwidth=2.6cm]{pou}{: poulie}
+  \bloc[at={(17.8,-3.4)},ibdwidth=2.6cm]{cou}{: courroie}
+  \bloc[at={(21,-3.4)},ibdwidth=2.6cm]{cha}{: chariot}
+  \ibdset{bloc/inner-sep=8mm}
+  \bloc[at={(14,-2.55)},fitlist=(mred)(red)(pou)(cou)(cha),titre]{rail}{: rail motorise}
+
+  % ---- ports ----
+  % boitier
+  \port[sur=carte.west,dir=in]{carteW}{}
+  \port[sur=carte.south,dir=inout]{carteS}{}
+  \port[sur=ardu.north,dir=inout]{arduN}{}
+  \port[sur=ardu.south,dir=out]{arduS}{}
+  \port[sur=ardu.east,dir=in]{arduE}{}
+  \port[sur=pont.north,dir=in]{pontN}{}
+  \port[sur=pont.west,dir=in]{pontW}{}
+  \port[sur=pont.east,dir=out]{pontE}{}
+  % motoreducteur
+  \port[sur=mot.north,dir=out]{motN}{}
+  \port[sur=mot.west,dir=in]{motW}{}
+  \port[sur=mot.east,dir=out]{motE}{}
+  \port[sur=cod.south,dir=in]{codS}{}
+  \port[sur=cod.west,dir=out]{codW}{}
+  % chaine mecanique
+  \port[sur=red.west,dir=in]{redW}{}
+  \port[sur=red.east,dir=out]{redE}{}
+  \port[sur=pou.west,dir=in]{pouW}{}
+  \port[sur=pou.east,dir=out]{pouE}{}
+  \port[sur=cou.west,dir=in]{couW}{}
+  \port[sur=cou.east,dir=out]{couE}{}
+  \port[sur=cha.west,dir=in]{chaW}{}
+  \port[sur=cha.south,dir=out]{chaS}{}
+  % ports traversants : energie (ouest->est) + retour codeur
+  \port[sur={bc.west |- pontW},dir=inout]{bcW}{}
+  \port[sur={bc.east |- pontE},dir=inout]{bcE}{}
+  \port[sur={bc.east |- arduE},dir=inout]{bcE2}{}
+  \port[sur={rail.west |- motW},dir=inout]{railW}{}
+  \port[sur={rail.west |- codW},dir=inout]{railW2}{}
+  \port[sur={mred.west |- motW},dir=inout]{mredW}{}
+  \port[sur={mred.west |- codW},dir=inout]{mredW2}{}
+  \port[sur={mred.east |- motE},dir=inout]{mredE}{}
+  % ports du cadre
+  \port[sur={frame.west |- carteW},dir=in]{fInfo}{}
+  \port[sur={frame.west |- bcW},dir=in]{fNRJ}{}
+
+  % ---- connecteurs ----
+  \connect{fInfo}{carteW}
+  \connect[flow=informations,labelpos=right,flowpos=0.8]{carteS}{arduN}
+  \connect[flow=commande PWM,labelpos=right,flowpos=0.8]{arduS}{pontN}
+  % energie electrique : cadre -> boitier -> rail -> mred -> moteur
+  \connect[flow=énergie électrique,labelpos=above]{fNRJ}{bcW}
+  \connect{bcW}{pontW}
+  \connect{pontE}{bcE}
+  \connect[flow=énergie électrique,labelpos=above]{bcE}{railW}
+  \connect{railW}{mredW}
+  \connect{mredW}{motW}
+  % retour codeur : moteur -> codeur (position angulaire)
+  \connect[flow=position angulaire,labelpos=right]{motN}{codS}
+  % codeur -> arduino (signaux creneaux en quadratures)
+  \connect{codW}{mredW2}
+  \connect{mredW2}{railW2}
+  \connect[ortho=h,flow={signaux créneaux\\en quadratures},labelpos=right,font=\scriptsize]{railW2}{bcE2}
+  \connect{bcE2}{arduE}
+  % chaine energie mecanique
+  \connect{motE}{mredE}
+  \connect[flow=énergie mécanique,labelpos=above]{mredE}{redW}
+  \connect{redE}{pouW}
+  \connect{pouE}{couW}
+  \connect{couE}{chaW}
+\end{amIBD}
+\end{document}

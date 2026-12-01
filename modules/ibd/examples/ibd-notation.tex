@@ -1,0 +1,35 @@
+% Exemple : catalogue des notations du module ibd | Mots-cles : \bloc, ref, ombre, titre, fitlist, \port, sur, dir, inout, | \joint, \connect, ortho, flow, flowdir, multa/multb, \ibdnote, link
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amIBD}[Bloc démo][notation]
+  % ---- parts : nom : Type / : Type / ref pointille / shadow ----
+  \bloc[at={(0,0)}]{moteur}{m : Moteur}
+  \bloc[at={(5.2,0)},ombre]{reduc}{: Réducteur [2]}
+  \bloc[at={(0,-3.2)},ref]{ext}{: Source externe}
+
+  % ---- ports sur les bords d'une part ----
+  \port[sur=moteur.east,dir=out]{pmo}{}
+  \port[sur=reduc.west,dir=in]{pri}{}
+  \port[sur=moteur.south,dir=out]{pms}{}
+  \port[sur=ext.north,dir=out]{pxn}{}
+  \port[sur=reduc.south,dir=inout]{prs}{}
+
+  % ---- connecteurs : droit, ortho h/v, item flow, multiplicites ----
+  \connect{pmo}{pri}[c1 : rigide]
+  \connect[ortho=v,flow=arbre : rotation]{pms}{pxn}
+  \connect[ortho=h,multa=1,multb=2]{moteur}{reduc}
+
+  % ---- joint : derivation ----
+  \joint[at={($(pmo)!0.4!(pri)$)}]{j}
+
+  % ---- ports du cadre (bloc contexte) ----
+  \port[sur={frame.west |- pmo},dir=in]{fe}{E1}
+  \port[sur={frame.east |- reduc},dir=out]{fs}{S1}
+  \connect{fe}{pmo}
+  \connect{reduc}{fs}
+
+  % ---- note a coin replie + lien pointille ----
+  \ibdnote[at={(7.2,-3.4)},width=3cm,link=prs]{n1}{** : couple de serrage max}
+\end{amIBD}
+\end{document}

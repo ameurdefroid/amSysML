@@ -1,0 +1,63 @@
+% Exemple : systeme a evenements discrets (SED) | Mots-cles : ports du cadre, embranchements \joint, flowtri (triangle sans | nom), notes internes, boucle de retour X1/X2/Xj
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amIBD}[système à événements discrets][système à événements discrets]
+  % ---- les deux sous-systemes ----
+  \bloc[at={(8,0)},titre,ibdwidth=5cm,ibdheight=4cm]{aff}{: affectation des sorties}
+  \bloc[at={(2.5,-5)},titre,ibdwidth=5.5cm,ibdheight=3.4cm]{elab}{: élaboration de l'état interne}
+  % ---- documents internes ----
+  \ibdnote[at={($(aff.south west)+(0.15,0.2)$)},anchor=south west,width=2.4cm]{nAff}{sous-système\\ combinatoire}
+  \ibdnote[at={($(elab.south west)+(0.15,0.2)$)},anchor=south west,width=2.4cm]{nElab}{Mémoires,\\ compteurs, etc.}
+
+  % ---- ports des blocs ----
+  % affectation : entrees a l'ouest, sorties a l'est, retours au sud
+  \port[sur={aff.west |- 0,-0.3},dir=in]{affE1}{E1}
+  \port[sur={aff.west |- 0,-0.8},dir=in]{affE2}{E2}
+  \port[sur={aff.west |- 0,-1.3},dir=in]{affEn}{En}
+  \port[sur={aff.east |- 0,-0.3},dir=out]{affS1}{S1}
+  \port[sur={aff.east |- 0,-0.8},dir=out]{affS2}{S2}
+  \port[sur={aff.east |- 0,-1.3},dir=out]{affSm}{Sm}
+  \port[sur={aff.south -| 7.0,0},dir=in]{affX1}{X1}
+  \port[sur={aff.south -| 8.2,0},dir=in]{affX2}{X2}
+  \port[sur={aff.south -| 9.4,0},dir=in]{affXj}{Xj}
+  % elaboration : entrees a l'ouest, retours a l'est
+  \port[sur={elab.west |- 0,-4.3},dir=in]{elabE1}{E1}
+  \port[sur={elab.west |- 0,-5.0},dir=in]{elabE2}{E2}
+  \port[sur={elab.west |- 0,-5.7},dir=in]{elabEn}{En}
+  \port[sur={elab.east |- 0,-4.3},dir=out]{elabX1}{X1}
+  \port[sur={elab.east |- 0,-5.0},dir=out]{elabX2}{X2}
+  \port[sur={elab.east |- 0,-6.2},dir=out]{elabXj}{Xj}
+
+  % ---- ports du cadre ----
+  \port[sur={frame.west |- affE1},dir=in]{fE1}{E1}
+  \port[sur={frame.west |- affE2},dir=in]{fE2}{E2}
+  \port[sur={frame.west |- affEn},dir=in]{fEn}{En}
+  \port[sur={frame.east |- affS1},dir=out]{fS1}{S1}
+  \port[sur={frame.east |- affS2},dir=out]{fS2}{S2}
+  \port[sur={frame.east |- affSm},dir=out]{fSm}{Sm}
+
+  % ---- embranchements : chaque entree alimente les deux blocs ----
+  % (coordonnees explicites : les ports cadre sont reportes, inutilisables ici)
+  \joint[at={(-0.5,-0.3)}]{jE1}
+  \joint[at={(-1.0,-0.8)}]{jE2}
+  \joint[at={(-1.5,-1.3)}]{jEn}
+
+  % ---- entrees vers affectation ----
+  \connect{fE1}{affE1}
+  \connect{fE2}{affE2}
+  \connect{fEn}{affEn}
+  % descentes vers elaboration (triangle nu, cf. figure)
+  \connect[ortho=v,flowtri]{jE1}{elabE1}
+  \connect[ortho=v,flowtri]{jE2}{elabE2}
+  \connect[ortho=v,flowtri]{jEn}{elabEn}
+  % ---- sorties vers le cadre ----
+  \connect{affS1}{fS1}
+  \connect{affS2}{fS2}
+  \connect{affSm}{fSm}
+  % ---- retour d'etat X1 X2 Xj (monte au sud d'affectation) ----
+  \connect[ortho=h,flow=X1,flowpos=0.7]{elabX1}{affX1}
+  \connect[ortho=h,flow=X2,flowpos=0.7]{elabX2}{affX2}
+  \connect[ortho=h,flow=Xj,flowpos=0.75]{elabXj}{affXj}
+\end{amIBD}
+\end{document}

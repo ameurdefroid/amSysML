@@ -1,0 +1,34 @@
+% Test : \port
+%  - sur=<noeud>.<ancre> : carre a cheval sur le bord du parent
+%  - sur={coord} : tout point tikz  (bb.south -| 1.2,0)
+%  - at= : placement libre sans parent
+%  - dir=in|out|inout|none : fleche interne auto-orientee
+%  - labelpos / labelsep / labelopts : controle du label
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\begin{amIBD}[BlocPorts][ports]
+  \bloc[at={(0,0)},ibdwidth=4cm,ibdheight=3cm]{bb}{: Bloc}
+  \port[sur=bb.west,dir=in]{pw}{in}
+  \port[sur={bb.west |- 0,-0.8},dir=in]{pw2}{in2}
+  \port[sur=bb.east,dir=out]{pe}{out}
+  \port[sur=bb.north,dir=in]{pn}{inN}
+  \port[sur=bb.south,dir=out]{ps}{outS}
+  \port[sur={bb.south -| 1.2,0},dir=inout]{pio}{io}
+  \port[at={(6,0)},dir=in]{plone}{seul}
+\end{amIBD}
+
+\bigskip
+
+\begin{amIBD}[BlocLabels][labels]
+  \bloc[at={(0,0)}]{la}{: A}
+  \port[sur=la.west,dir=in,labelpos=below right]{lw}{dedans}
+  \port[sur=la.east,dir=out,labelpos=above,labelsep=6pt]{le}{loin}
+  \port[sur=la.north,dir=in,labelopts={text=red}]{ln}{rouge}
+  \port[sur=la.south,dir=out,
+        labelopts={fill=white,fill opacity=0.75,text opacity=1}]{ls}{voile}
+\end{amIBD}
+
+\end{document}

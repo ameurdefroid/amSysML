@@ -1,0 +1,64 @@
+% Exemple : tapis de course (part conteneur «: ensemble mobile») | Mots-cles : fitlist, titre, ports traversants, ports du cadre, flow
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amIBD}[Tapis de course][Tapis de course]
+  % ---- parts ----
+  \bloc[at={(1.2,-0.5)}]{alim}{: alimentation}
+  \bloc[at={(6.5,-2.2)},ibdwidth=3.4cm]{mot}{: Moteur}
+  \bloc[at={(11,-2.2)},ibdwidth=3.4cm]{pou}{: Poulies/Courroie}
+  \bloc[at={(15.5,-2.2)},ibdwidth=3.2cm]{tap}{: Tapis}
+  \ibdset{bloc/inner-sep=11mm}
+  \bloc[at={(9,-4.5)},fitlist=(mot)(pou)(tap),titre]{em}{: ensemble mobile}
+  \bloc[at={(1.5,-8)}]{cons}{: console}
+  \bloc[at={(9,-8)},ibdwidth=5cm]{elec}{: Electronique de commande}
+
+  % ---- ports ----
+  \port[sur=alim.west,dir=in]{alimW}{}
+  \port[sur=alim.east,dir=out]{alimE}{}
+  \port[sur=mot.west,dir=in]{motW}{}
+  \port[sur=mot.east,dir=out]{motE}{}
+  \port[sur=pou.west,dir=in]{pouW}{}
+  \port[sur=pou.east,dir=out]{pouE}{}
+  \port[sur=tap.west,dir=in]{tapW}{}
+  \port[sur=mot.south,dir=in]{motS}{}
+  \port[sur=tap.north,dir=out]{tapN}{}
+  \port[sur=tap.south,dir=out]{tapS}{}
+  \port[sur=cons.west,dir=in]{consW}{}
+  \port[sur=cons.east,dir=out]{consE}{}
+  \port[sur=elec.west,dir=in]{elecW}{}
+  \port[sur=elec.north,dir=out]{elecN1}{}
+  \port[sur={elec.north -| 10.5,0},dir=in]{elecN2}{}
+  % ports traversants du conteneur
+  \port[sur={em.west |- alimE},dir=inout]{emW}{}
+  \port[sur={em.north -| tapN},dir=out]{emN}{}
+  \port[sur={em.south -| tapS},dir=inout]{emS}{}
+  \port[sur={em.south -| motS},dir=inout]{emS2}{}
+
+  % ---- ports du cadre ----
+  \port[sur={frame.west |- alimW},dir=in]{fNRJ}{}
+  \port[sur={frame.west |- consW},dir=in]{fChoix}{}
+  \port[sur={frame.north -| 15.5,0},dir=out]{fImp}{impact}
+
+  % ---- connecteurs ----
+  % entrees du cadre
+  \connect{fNRJ}{alimW}
+  \connect[flow=choix,labelpos=above]{fChoix}{consW}
+  % energie : alim -> port du conteneur -> moteur
+  \connect[flow=Énergie électrique,labelpos=above]{alimE}{emW}
+  \connect[ortho=v]{emW}{motW}
+  % chaine mecanique interne
+  \connect[flow=Énergie mécanique,labelpos=below]{motE}{pouW}
+  \connect{pouE}{tapW}
+  % impact : tapis -> bord nord du conteneur -> cadre
+  \connect[ortho=v]{tapN}{emN}
+  \connect{emN}{fImp}
+  % consigne vitesse : elec -> bord sud du conteneur -> moteur
+  \connect[ortho=h,flow=consigne vitesse,labelpos=above,flowpos=0.3]{elecN1}{emS2}
+  \connect{emS2}{motS}
+  % info impact : tapis -> bord sud du conteneur -> elec
+  \connect{tapS}{emS}
+  \connect[ortho=h,flow=info impact,labelpos=above,flowpos=0.7]{emS}{elecN2}
+  \connect[flow=programme,labelpos=above]{consE}{elecW}
+\end{amIBD}
+\end{document}

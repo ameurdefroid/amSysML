@@ -1,0 +1,26 @@
+% Test : cartouche du diagramme
+%  - 1 argument  : titre libre
+%  - 2 arguments : en-tete SysML  ibd [Block] <bloc> [<titre>]
+%  - 3 arguments : ibd [<type>] <bloc> [<titre>]  (ex. [System])
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\begin{amIBD}[Titre libre]
+  \bloc[at={(0,0)}]{b1}{: A}
+\end{amIBD}
+
+\bigskip
+
+\begin{amIBD}[MonBloc][nominal]
+  \bloc[at={(0,0)}]{b2}{: A}
+\end{amIBD}
+
+\bigskip
+
+\begin{amIBD}[Chaudiere][vapeur][System]
+  \bloc[at={(0,0)}]{b3}{: A}
+\end{amIBD}
+
+\end{document}

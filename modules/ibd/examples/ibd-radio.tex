@@ -1,0 +1,68 @@
+% Exemple : Radio-Reveil (ports traversants multi-bords) | Mots-cles : conteneur fitlist, ports cadre est+sud, ports traversants | du conteneur, multiplicite [1..2], labelpos en diagonale
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amIBD}[Radio-Réveil][Radio-Réveil]
+  % ---- parts internes du conteneur «affichage lumiere : Reveil» ----
+  \bloc[at={(1.2,-2.8)}]{a}{a : Afficheur}
+  \bloc[at={(2.6,-0.5)},ibdwidth=4.2cm]{p}{p : Projecteur}
+  \bloc[at={(3.9,-2.9)}]{h}{h : Horloge}
+  \ibdset{bloc/inner-sep=9mm}
+  \bloc[at={(2.6,-1.8)},fitlist=(a)(p)(h),titre]{rev}{affichage lumière : Réveil}
+  % ---- part externe ----
+  \bloc[at={(8.5,-2)},ibdwidth=3.4cm,ibdheight=2.4cm]{r}{r : Radio}
+
+  % ---- ports ----
+  % a <-> h : Horodatage
+  \port[sur=a.east,dir=out,labelpos=above left]{ae}{pah : Horodatage}
+  \port[sur=h.west,dir=in]{hw}{}
+  % p <-> h : I_alarme
+  \port[sur={p.south -| 3.8,0},dir=out,labelpos=below left]{ps}{pppa : I\_alarme}
+  \port[sur={h.north -| 3.8,0},dir=in,labelpos=above right]{hn}{pph : Horodatage}
+  % p -> lumiere (traversee est du conteneur)
+  \port[sur=p.east,dir=out,labelpos=left]{pe}{ppl}
+  % p -> IHM (traversee sud)
+  \port[sur={p.south -| 4.4,0},dir=out]{ps2}{}
+  % h -> IHM (traversee sud) + h -> radio
+  \port[sur={h.south -| 3.4,0},dir=out]{hs}{}
+  \port[sur=h.east,dir=out]{he}{}
+  % a -> IHM (traversee sud)
+  \port[sur=a.south,dir=out]{as}{}
+  % ports du conteneur (traversants)
+  \port[sur={rev.east |- pe},dir=inout]{revE}{}
+  \port[sur={rev.south -| as},dir=inout]{revS1}{}
+  \port[sur={rev.south -| hs},dir=inout]{revS2}{}
+  \port[sur={rev.south -| ps2},dir=inout]{revS3}{}
+  \port[sur={rev.east |- he},dir=inout]{revE2}{}
+  % ports de la radio
+  \port[sur={r.west |- he},dir=in,labelpos=above right]{rW1}{I\_Radio}
+  \port[sur={r.east |- 0,-1.2},dir=out]{rE1}{}
+  \port[sur={r.east |- 0,-3},dir=in]{rE2}{}
+
+  % ---- ports du cadre ----
+  \port[sur={frame.east |- pe},dir=out]{fLum}{projection lumière}
+  \port[sur={frame.east |- rE1},dir=out,labelpos=above]{fHP}{haut parleur [1..2]}
+  \port[sur={frame.east |- rE2},dir=in,labelpos=below]{fHF}{Signal HF}
+  \port[sur={frame.south -| as},dir=out,labelpos=below]{fHeure}{affichage heure}
+  \port[sur={frame.south -| hs},dir=out,labelpos=below,labelopts={yshift=-7pt}]{fHor}{port horloge : IHM}
+  \port[sur={frame.south -| ps2},dir=out,labelpos=below,labelopts={xshift=9mm}]{fProj}{p projection IHM : I\_projection\_Impl}
+
+  % ---- connecteurs internes ----
+  \connect{ae}{hw}
+  \connect{ps}{hn}
+  % ---- traversées du conteneur ----
+  \connect{pe}{revE}
+  \connect{revE}{fLum}
+  \connect{as}{revS1}
+  \connect{revS1}{fHeure}
+  \connect{hs}{revS2}
+  \connect{revS2}{fHor}
+  \connect{ps2}{revS3}
+  \connect{revS3}{fProj}
+  % ---- radio ----
+  \connect{he}{revE2}
+  \connect[flow={php : I\_alarme\_Impl},labelpos=below,font=\scriptsize]{revE2}{rW1}
+  \connect[flow=Emission son,labelpos=below]{rE1}{fHP}
+  \connect[flow=Signal HF,labelpos=above]{fHF}{rE2}
+\end{amIBD}
+\end{document}

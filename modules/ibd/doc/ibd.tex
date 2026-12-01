@@ -1,0 +1,369 @@
+\documentclass[11pt,a4paper]{article}
+
+\newcommand{\docModuleTag}{IBD}
+\input{../../../shared/macros.tex}
+
+\author{Anthony Meurdefroid}
+\date{version 0.2.0}
+\title{Package \texttt{amSysML} --- module \texttt{ibd}\\
+       \large Diagrammes de blocs internes (ibd) SysML en Ti\emph{k}Z}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% ================================================================
+\section{Description du package}
+% ================================================================
+
+\subsection{Que fait ce package ?}
+
+\paragraph[Obj]{Objectifs}
+Le package \texttt{amSysML} est une \emph{collection} de modules
+Ti\emph{k}Z pour tracer des diagrammes SysML directement en \LaTeX{}.
+Le module \commandBox{amSysML\_IBD} couvre les \textbf{diagrammes de
+blocs internes} (internal block diagrams, notés \texttt{ibd} dans
+SysML) : les \emph{parts} (blocs de propriétés), leurs \emph{ports},
+les \emph{connecteurs} porteurs de flux (\emph{item flows}), les
+points de dérivation et les notes. Le placement est celui des nœuds
+Ti\emph{k}Z : absolu (\commandBox{at=(x,y)}) ou relatif
+(\commandBox{right=2cm of A}), avec un cadre de diagramme SysML et son
+cartouche tracés automatiquement.
+
+Cette documentation couvre uniquement le module \texttt{ibd} ; le
+module \texttt{stm} (diagrammes d'états) possède sa propre
+documentation.
+
+\paragraph[Lim]{Limitations}
+Le placement reste \emph{manuel} : rien ne réorganise le diagramme
+automatiquement. On itère «~code -- compile -- corrige~». Les
+connecteurs proposent trois tracés : droit, orthogonal horizontal
+(\commandBox{ortho=h}) et orthogonal vertical (\commandBox{ortho=v}) ;
+les routages plus complexes se construisent en chaînant des
+\cs{coordinate} ou des \cs{joint} intermédiaires.
+
+\subsection{Installation}
+
+Le module est chargé par le point d'entrée \commandBox{amSysML.sty},
+comme les autres modules : copier \commandBox{amSysML.sty} et
+\commandBox{amSysML\_IBD.sty} dans votre arborescence
+\texttt{texmf} (par exemple
+\commandBox{<texmf>/tex/latex/amPackage/}), puis rafraîchir la base
+des noms de fichiers.
+
+Chargement :
+\begin{codeSTM}
+\usepackage{amSysML}
+\end{codeSTM}
+
+Le module \texttt{ibd} s'appuie sur les bibliothèques Ti\emph{k}Z
+\commandBox{positioning}, \commandBox{calc}, \commandBox{fit},
+\commandBox{backgrounds} et \commandBox{shadows}, chargées par le
+point d'entrée.
+
+\subsection{Méthodologie}
+
+La stratégie suivante fonctionne bien :
+\begin{itemize}
+  \item déclarer les blocs d'abord, du conteneur vers le contenu :
+        les blocs englobants (\commandBox{fitlist}) doivent venir
+        \emph{après} leurs parts puisque leur frontière est calculée à
+        partir des nœuds déjà placés ;
+  \item placer les ports ensuite : sur un bord de bloc avec
+        \commandBox{sur=<bloc>.<ancre>}, ou sur le cadre du diagramme
+        avec \commandBox{sur=frame.<ancre>} ;
+  \item tracer les connecteurs en dernier : un \cs{connect} vers un
+        port du cadre doit être déclaré \emph{après} le \cs{port}
+        correspondant (les ports du cadre sont différés en fin
+        d'environnement) ;
+  \item régler les labels avec \commandBox{labelpos},
+        \commandBox{labelsep}, \commandBox{labelopts} (ports) et
+        \commandBox{labelpos}, \commandBox{mirror}, \commandBox{flowpos}
+        (connecteurs).
+\end{itemize}
+
+% ================================================================
+\section{Liste des commandes du package}
+% ================================================================
+
+\subsection{L'environnement \texttt{amIBD}}
+
+Tout diagramme se compose dans \commandBox{amIBD}, qui encapsule un
+\commandBox{tikzpicture} et trace le cadre SysML avec son cartouche en
+haut à gauche.
+
+\begin{commande}{environnement amIBD}
+\begin{amIBD}[<titre>]
+  ...commandes de diagramme...
+\end{amIBD}
+\end{commande}
+
+Le cartouche affiche alors uniquement \commandBox{<titre>}. L'en-tête
+SysML complet s'obtient avec le second argument, et le type du bloc
+contexte (\commandBox{Block} par défaut, \commandBox{System} sinon)
+avec le troisième :
+
+\begin{commande}{environnement amIBD}
+\begin{amIBD}[<bloc contexte>][<titre>][<type>]
+\end{amIBD}
+\end{commande}
+
+Exemple :
+\begin{codeSTM}
+\begin{amIBD}[CHAUDIERE A BOIS][Chaudiere (global)][System]
+\end{codeSTM}
+affiche le cartouche
+\commandBox{ibd [System] CHAUDIERE A BOIS [Chaudiere (global)]}.
+
+Le cadre est accessible comme un nœud nommé \commandBox{frame} (ancres
+\commandBox{west}, \commandBox{east}, \commandBox{north},
+\commandBox{south}...), mais il n'existe qu'\emph{en fin}
+d'environnement : il sert à poser les ports du bloc contexte
+(\S\ref{ssec:port}), pas à placer des éléments pendant le corps du
+diagramme.
+
+\listeParam{%
+{diagram/margin//marge entre le contenu et le cadre (défaut \commandBox{5mm})},%
+{diagram/font//police du cartouche}%
+}
+\voirEx{antilock, chaudiere}
+
+\subsection{Configuration globale : \cs{ibdset}}
+
+\begin{commande}{ibdset}
+\ibdset{<famille>/<cle>=<valeur>, ...}
+\end{commande}
+
+Toutes les valeurs par défaut du module vivent dans le dictionnaire
+\commandBox{/ibd}. Placé avant un \commandBox{amIBD},
+\cs{ibdset} agit globalement ; dans le corps du
+diagramme, son effet est local (groupe \TeX{}). C'est notamment la
+clé \commandBox{bloc/inner-sep} qui règle la marge interne des
+conteneurs \commandBox{fitlist} : elle doit être réglée \emph{avant}
+le \cs{bloc} correspondant.
+
+\listeParam{%
+{bloc/width//largeur minimale des blocs (défaut \commandBox{3.2cm})},%
+{bloc/min-height//hauteur minimale des blocs (défaut \commandBox{1.1cm})},%
+{bloc/font//police des labels de blocs (défaut \codeBox{\bfseries})},%
+{bloc/fill//fond des blocs (défaut \commandBox{ibdBodyBg})},%
+{bloc/ref//bord pointillé par défaut (défaut \commandBox{false})},%
+{bloc/ombre//ombre portée par défaut (défaut \commandBox{false})},%
+{bloc/titre//bande-titre par défaut (défaut \commandBox{false})},%
+{bloc/inner-sep//marge interne des conteneurs (défaut \commandBox{3mm})},%
+{port/size//côté du carré de port (défaut \commandBox{0.45cm})},%
+{port/font//police des labels de ports (défaut \codeBox{\scriptsize})},%
+{port/label-sep//distance du label au port (défaut \commandBox{3pt})},%
+{port/fill//fond du carré de port (défaut \commandBox{white})},%
+{joint/size//diamètre du point de dérivation (défaut \commandBox{3.5pt})},%
+{conn/font//police des labels de connecteurs},%
+{note/fill//fond des notes (défaut \commandBox{yellow!50})},%
+{note/font//police des notes},%
+{diagram/margin//marge du cadre},%
+{diagram/font//police du cartouche},%
+{font//raccourci : règle bloc/port/connecteur/cartouche à la fois}%
+}
+\voirEx{tapis, slider, chaudiere}
+
+\subsection{Les blocs : \cs{bloc}}
+
+\begin{commande}{bloc}
+\bloc[<options de noeud>]{<nom>}{<label>}
+\end{commande}
+
+Trace une \emph{part} SysML : un rectangle rempli dont le label est du
+texte brut, conventionnellement \codeBox{nom : Type} ou
+\codeBox{: Type}. Le \commandBox{<nom>} est le nom du nœud
+Ti\emph{k}Z : toutes les ancres usuelles servent au placement des
+ports et des autres blocs (\commandBox{at=},
+\commandBox{right=2cm of A.east}...).
+
+\listeParam{%
+{ibdwidth=//largeur locale du bloc (surcharge \commandBox{bloc/width})},%
+{ibdheight=//hauteur minimale locale (surcharge \commandBox{bloc/min-height})},%
+{ref//\commandBox{ref=true} : bord en pointillés (propriété de
+  référence SysML)},%
+{ombre//ombre portée façon MagicDraw},%
+{titre//bande-titre : le label est affiché en haut du rectangle,
+  séparé du reste par une corde (conteneurs)},%
+{fitlist=//\commandBox{(n1)(n2)...} : le bloc devient un conteneur
+  englobant les nœuds listés ; sa frontière est tracée sur la couche
+  \commandBox{background} (les parts restent visibles)}%
+}
+
+\begin{codeSTM}
+\bloc[at={(0,0)}]{mot}{m1 : Moteur}
+\bloc[right=2cm of mot.east, ombre]{pou}{: Poulie}
+\ibdset{bloc/inner-sep=9mm}
+\bloc[fitlist=(mot)(pou), titre]{ch}{: chaine cinématique}
+\end{codeSTM}
+
+Attention : n'utilisez pas la clé \commandBox{width} (elle appartient
+au module \texttt{stm}) ; la largeur d'un bloc se règle avec
+\commandBox{ibdwidth}.
+\voirEx{pmc, tapis, radio, slider, chaudiere}
+
+\subsection{Les ports : \cs{port}}
+\label{ssec:port}
+
+\begin{commande}{port}
+\port[<cles>]{<nom>}{<label>}
+\end{commande}
+
+Pose un carré de port SysML. Deux usages :
+\begin{itemize}
+  \item \commandBox{sur=<bloc>.<ancre>} : le port est à cheval sur
+        l'ancre du bloc (\commandBox{a.east}, \commandBox{b.south} ou
+        une coordonnée relative
+        \codeBox{sur={b.south -| 3.4,0}}) ;
+  \item \commandBox{sur=frame.<ancre>} : port du bloc contexte, posé
+        sur le cadre du diagramme. Ces ports sont créés
+        \emph{automatiquement en fin} d'environnement ; leur label se
+        place en diagonale \emph{à l'intérieur} du cadre, hors des
+        connecteurs.
+\end{itemize}
+
+\listeParam{%
+{sur=//\commandBox{<noeud>.<ancre>} : port à cheval sur l'ancre
+  (sinon placement de nœud classique dans le 1\textsuperscript{er}
+  crochet)},%
+{dir=//\commandBox{in}, \commandBox{out}, \commandBox{inout} ou
+  \commandBox{none} (défaut) : glyphe de flèche dans le carré},%
+{portangle=//surcharge la rotation automatique du glyphe},%
+{labelpos=//position du label : \commandBox{above}, \commandBox{below},
+  \commandBox{left}, \commandBox{right} \emph{et} diagonales
+  (\commandBox{below right}...) ; défaut : hors du parent, ou vers
+  l'intérieur pour les ports du cadre},%
+{labelsep=//distance du label (défaut \commandBox{3pt})},%
+{labelopts=//options Ti\emph{k}Z brutes du nœud label :
+  \codeBox{labelopts={opacity=0.6}},
+  \codeBox{labelopts={fill=white,fill opacity=0.75}}...}%
+}
+
+Les labels en diagonale (\commandBox{labelpos=above right} etc.) sont
+la bonne réponse aux labels coincés entre un port et son bloc ou entre
+deux connecteurs.
+\voirEx{antilock, radio, sed, portail}
+
+\subsection{Points de dérivation : \cs{joint}}
+
+\begin{commande}{joint}
+\joint[<options de noeud>]{<nom>}
+\end{commande}
+
+Petit disque noir matérialisant un embranchement de connecteur (un
+flux distribué vers plusieurs destinations). On le pose sur un
+connecteur existant ou sur le chemin à venir, avec
+\commandBox{at=(x,y)} en coordonnées explicites.
+
+Attention : un \cs{joint} ne peut \emph{pas} référencer un port du
+cadre dans son \commandBox{at=} (\codeBox{at={($(c2)!0.5!(d1w)$)}}
+échoue : les ports du cadre sont différés) — utiliser des coordonnées
+numériques.
+\voirEx{antilock, sed, portail}
+
+\subsection{Les connecteurs : \cs{connect}}
+\label{ssec:connect}
+
+\begin{commande}{connect}
+\connect[<cles>]{<depart>}{<arrivee>}[<label>]
+\end{commande}
+
+Trace un connecteur entre deux ports (signature alignée sur
+\cs{transition} du module \texttt{stm}). Le tracé est droit par
+défaut ; \commandBox{ortho=h} / \commandBox{ortho=v} routent en
+escalier centré (H-V-H / V-H-V). Un \emph{item flow} se note par un
+triangle noir posé sur le trait, orienté dans le sens du flux ; un
+connecteur vers un port du cadre est automatiquement reporté en fin de
+diagramme. Le nœud de label s'appelle
+\commandBox{conn-<depart>-<arrivee>}.
+
+\listeParam{%
+{ortho=//vide : ligne droite (défaut) ; \commandBox{h} ou
+  \commandBox{v} : escalier orthogonal},%
+{flow=//texte de l'\emph{item flow} : trace le triangle noir et
+  affiche le texte comme label},%
+{flowtri//\commandBox{flowtri=true} : triangle sans label (flux
+  anonyme)},%
+{flowdir=//\commandBox{forward} (défaut) ou \commandBox{backward} :
+  sens du triangle},%
+{flowpos=//position 0..1 du triangle et du label le long du trait
+  (défaut \commandBox{0.5})},%
+{labelpos=//\commandBox{auto} (défaut : perpendiculaire au trait)
+  ou \commandBox{above}/\commandBox{below}/\commandBox{left}%
+  /\commandBox{right}},%
+{mirror//\commandBox{true} : label de l'autre côté du trait},%
+{multa=//multiplicité près du départ (\commandBox{[2]}...)},%
+{multb=//multiplicité près de l'arrivée},%
+{font=//police locale du label (\codeBox{font=\scriptsize})},%
+{opts=//options Ti\emph{k}Z brutes du \cs{draw} (couleur, épaisseur)}%
+}
+
+\begin{codeSTM}
+\connect[flow=Eau : Fluide]{p1o}{p2i}
+\connect[ortho=h,flow=activate : 5vdc,labelpos=right]{j}{m1p}
+\connect[ortho=v,flowtri]{jE1}{elabE1}
+\connect[multa=1,multb={[2]}]{armE}{motW}
+\end{codeSTM}
+\voirEx{antilock, sed, chaudiere, portail}
+
+\subsection{Notes : \cs{ibdnote}}
+
+\begin{commande}{ibdnote}
+\ibdnote[<options>]{<nom>}{<texte>}
+\end{commande}
+
+Post-it jaune à coin replié pour annoter le diagramme
+(\codeBox{** : Matiere (Flacons conformes)}, remarques de cours).
+Crée un nœud nommé \commandBox{<nom>}.
+
+\listeParam{%
+{width=//largeur du texte (même convention que \cs{postit} du module
+  \texttt{stm})},%
+{link=//\commandBox{<noeud>} : trait pointillé de la note vers
+  l'élément commenté (joint, port, bloc...)}%
+}
+
+\voirEx{pmc, sed}
+
+% ================================================================
+\section{Exemples complets}
+% ================================================================
+
+Les sources suivantes sont disponibles dans le dossier
+\commandBox{modules/ibd/examples/} du dépôt ; chacune produit un
+diagramme \emph{standalone} compilable tel quel.
+
+\subsection{Anti-Lock Controller (port du cadre, \cs{joint}, item flow)}
+\label{ex:antilock}\exempleDoc{ibd-antilock}{14}
+
+\subsection{Poste de mise en carton (ombres, ports bidirectionnels, note liée)}
+\label{ex:pmc}\exempleDoc{ibd-pmc}{76}
+
+\subsection{Tapis de course (conteneur, ports traversants)}
+\label{ex:tapis}\exempleDoc{ibd-tapis}{63}
+
+\subsection{Radio-Réveil (traversées multi-bords, multiplicité)}
+\label{ex:radio}\exempleDoc{ibd-radio}{67}
+
+\subsection{Système à événements discrets (embranchements, boucle X1/X2/Xj)}
+\label{ex:sed}\exempleDoc{ibd-sed}{62}
+
+\subsection{Slider (conteneurs imbriqués, traversées à 3 frontières)}
+\label{ex:slider}\exempleDoc{ibd-slider}{85}
+
+\subsection{Chaudière à bois (gros conteneur, 5 sous-systèmes)}
+\label{ex:chaudiere}\exempleDoc{ibd-chaudiere}{84}
+
+\subsection{Portail automatique (multiplicités, embranchement)}
+\label{ex:portail}\exempleDoc{ibd-portail}{47}
+
+\subsection{Planche de notation}
+\label{ex:notation}\exempleDoc{ibd-notation}{34}
+
+\newpage
+\printindex[C]
+
+\end{document}

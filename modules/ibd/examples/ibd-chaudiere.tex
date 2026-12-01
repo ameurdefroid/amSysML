@@ -1,0 +1,85 @@
+% Exemple : chaudiere a bois dechiquete (gros conteneur + 5 sous-systemes) | Mots-cles : [System], conteneur fitlist, flux nommes, ordres de commande, | ports traversants
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amIBD}[CHAUDIERE A BOIS DECHIQUETÉ][IBD1 - Chaudière (global)][System]
+  % ---- sous-systemes ----
+  \bloc[at={(4.5,-1.6)},ibdwidth=7.5cm,ibdheight=1.2cm]{bc}{: Boitier de contrôle}
+  \bloc[at={(1.2,-4.2)},ibdwidth=4.6cm,ibdheight=1.6cm]{alim}{: Système d'alimentation en bois}
+  \bloc[at={(6.2,-4.2)},ibdwidth=3.8cm]{bru}{: Système de Bruleur}
+  \bloc[at={(12.4,-4.2)},ibdwidth=6cm,ibdheight=1.6cm]{dep}{: Système dépoussiéreur, décendreur}
+  \bloc[at={(9.8,-7.6)},ibdwidth=4.2cm]{ech}{: Echangeur}
+  \ibdset{bloc/inner-sep=9mm}
+  \bloc[at={(6.4,-4.6)},fitlist=(bc)(alim)(bru)(dep)(ech),titre]{chaud}{: CHAUDIERE A BOIS DECHIQUETÉ}
+
+  % ---- ports ----
+  % boitier de controle
+  \port[sur=bc.north,dir=in]{bcN}{}
+  \port[sur=bc.west,dir=in]{bcW}{}
+  \port[sur={bc.south -| 2.2,0},dir=out]{bcS1}{}
+  \port[sur={bc.south -| 3.4,0},dir=out]{bcS2}{}
+  \port[sur={bc.south -| 5.6,0},dir=out]{bcS3}{}
+  \port[sur={bc.south -| 8,0},dir=out]{bcS4}{}
+  % alimentation en bois
+  \port[sur=alim.west,dir=in]{alimW}{}
+  \port[sur={alim.north -| 0.6,0},dir=in]{alimN1}{}
+  \port[sur={alim.north -| 1.8,0},dir=in]{alimN2}{}
+  \port[sur=alim.east,dir=out]{alimE}{}
+  % bruleur
+  \port[sur=bru.north,dir=in]{bruN}{}
+  \port[sur=bru.west,dir=in]{bruW}{}
+  \port[sur=bru.east,dir=out]{bruE}{}
+  % depoussiereur
+  \port[sur=dep.north,dir=in]{depN}{}
+  \port[sur=dep.west,dir=in]{depW}{}
+  \port[sur={dep.east |- 0,-3.9},dir=out]{depE}{}
+  \port[sur=dep.south,dir=out]{depS}{}
+  % echangeur
+  \port[sur=ech.north,dir=in]{echN}{}
+  \port[sur={ech.east |- 0,-7.3},dir=out]{echE1}{}
+  \port[sur={ech.east |- 0,-7.9},dir=out]{echE2}{}
+  \port[sur={ech.south -| 9,0},dir=in]{echS}{}
+  % ports traversants du conteneur
+  \port[sur={chaud.north -| bcN},dir=inout]{chN}{}
+  \port[sur={chaud.west |- bcW},dir=inout]{chW1}{}
+  \port[sur={chaud.west |- alimW},dir=inout]{chW2}{}
+  \port[sur={chaud.west |- 0,-8.4},dir=inout]{chW3}{}
+  \port[sur={chaud.east |- depE},dir=inout]{chE1}{}
+  \port[sur={chaud.east |- echE1},dir=inout]{chE2}{}
+  \port[sur={chaud.east |- echE2},dir=inout]{chE3}{}
+  % ports du cadre (labels portes par les flux, pas les ports)
+  \port[sur={frame.north -| bcN},dir=in]{fProg}{}
+  \port[sur={frame.west |- chW1},dir=in]{fNRJ}{}
+  \port[sur={frame.west |- chW2},dir=in]{fBois}{}
+  \port[sur={frame.west |- chW3},dir=in]{fEauF}{}
+  \port[sur={frame.east |- chE1},dir=out]{fCend}{}
+  \port[sur={frame.east |- chE2},dir=out]{fFum}{}
+  \port[sur={frame.east |- chE3},dir=out]{fEau}{}
+
+  % ---- connecteurs ----
+  % entrees/sorties du cadre (traversant le conteneur)
+  \connect[flow=Programme,labelpos=right]{fProg}{chN}
+  \connect[ortho=v]{chN}{bcN}
+  \connect[flow=Energie électrique,labelpos=above]{fNRJ}{chW1}
+  \connect{chW1}{bcW}
+  \connect[flow={Bois déchiqueté dans silo},labelpos=above,flowpos=0.2]{fBois}{chW2}
+  \connect{chW2}{alimW}
+  \connect[flow=Eau froide,labelpos=above]{fEauF}{chW3}
+  \connect[ortho=h,flow=Eau froide,labelpos=above,flowpos=0.7]{chW3}{echS}
+  \connect{depE}{chE1}
+  \connect[flow=Cendres évacuées,labelpos=above]{chE1}{fCend}
+  \connect{echE1}{chE2}
+  \connect[flow={Fumées dépoussiérées},labelpos=above]{chE2}{fFum}
+  \connect{echE2}{chE3}
+  \connect[flow=Eau chaude,labelpos=above]{chE3}{fEau}
+  % ordres de commande (boitier -> sous-systemes)
+  \connect[ortho=v,flow={Ordre/alim. mot. ME},labelpos=left,flowpos=0.4]{bcS1}{alimN1}
+  \connect[ortho=v,flow={Ordre/alim clapet},labelpos=right,flowpos=0.4]{bcS2}{alimN2}
+  \connect[ortho=v,flow=Ordre vers bruleur,labelpos=right]{bcS3}{bruN}
+  \connect[ortho=v,flow={Ordre vers dépoussiéreur},labelpos=above,flowpos=0.45]{bcS4}{depN}
+  % chaine interne
+  \connect[flow=Bois quantifié,labelpos=below]{alimE}{bruW}
+  \connect[flow=Fumée+cendres,labelpos=below]{bruE}{depW}
+  \connect[ortho=v,flow={Fumées dépoussiérées},labelpos=right,flowpos=0.4]{depS}{echN}
+\end{amIBD}
+\end{document}

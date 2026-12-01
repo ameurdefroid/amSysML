@@ -1,0 +1,121 @@
+\documentclass{article}
+\usepackage[margin=1cm]{geometry}
+\usepackage{amSysML}
+\begin{document}
+\section{Blocs}
+\begin{amIBD}[MonBloc][notation]
+  \bloc[at={(0,0)}]{b1}{moteur : MoteurDC}
+  \bloc[at={(4.5,0)}]{b2}{: Capteur}
+  \bloc[at={(9,0)}]{b3}{reduc : Réducteur[2]}
+  \bloc[at={(0,-3)},ref]{b4}{: Externe}
+  \bloc[at={(4.5,-3)},ombre]{b5}{: Ombres}
+  \bloc[at={(9,-3)},titre]{b6}{: Conteneur}
+\end{amIBD}
+
+\section{Ports}
+\begin{amIBD}[BlocPorts][ports]
+  \bloc[at={(0,0)},ibdwidth=4cm,ibdheight=3cm]{bb}{: Bloc}
+  \port[sur=bb.west,dir=in]{pw}{in}
+  \port[sur={bb.west |- 0,-0.8},dir=in]{pw2}{in2}
+  \port[sur=bb.east,dir=out]{pe}{out}
+  \port[sur=bb.north,dir=in]{pn}{inN}
+  \port[sur=bb.south,dir=out]{ps}{outS}
+  \port[sur={bb.south -| 1.2,0},dir=inout]{pio}{io}
+  \port[at={(6,0)},dir=in]{plone}{seul}
+\end{amIBD}
+
+\section{Connecteurs}
+\begin{amIBD}[BlocConn][connexions]
+  \bloc[at={(0,0)}]{c1}{: A}
+  \bloc[at={(8,0)}]{c2}{: B}
+  \bloc[at={(0,-3.4)}]{c3}{: C}
+  \bloc[at={(8,-3.4)}]{c4}{: D}
+  \port[sur=c1.east,dir=out,labelpos=above]{p1o}{o}
+  \port[sur=c2.west,dir=in,labelpos=above]{p2i}{i}
+  \port[sur=c1.south,dir=out]{p1s}{}
+  \port[sur=c3.north,dir=in]{p3n}{}
+  \port[sur=c3.east,dir=out]{p3o}{}
+  \port[sur=c4.west,dir=in]{p4i}{}
+  % ligne droite + label ; ortho h avec flow ; ortho v en escalier
+  \connect{p1s}{p3n}[droite]
+  \connect[ortho=h,flow=Eau : Fluide, labelpos=above]{p1o}{p2i}
+  \connect[ortho=v,flow=activate : 5vdc]{p3o}{p4i}
+  \joint[at={($(p1s)!0.6!(p3n)$)}]{j1}
+\end{amIBD}
+
+\section{Ports du cadre}
+\begin{amIBD}[BlocSys][global]
+  \bloc[at={(0,0)}]{d1}{: Interne}
+  \bloc[at={(4.5,0)}]{d2}{: Aux}
+  \port[sur=d1.west,dir=in,labelpos=below right,labelopts={text=red}]{d1w}{entree}
+  \port[sur=d1.east,dir=out]{d1e}{}
+  \port[sur=d2.west,dir=in]{d2w}{}
+  \port[sur=d2.east,dir=out]{d2e}{}
+  \port[sur=d2.north,dir=in]{d2n}{}
+  \port[sur=d2.south,dir=out]{d2s}{}
+  \port[sur={frame.west |- d1w},dir=in]{fe1}{E1}
+  \port[sur={frame.east |- d2e},dir=out]{fs1}{S1}
+  \port[sur={frame.north -| d2},dir=in]{fn1}{N1}
+  \port[sur={frame.south -| d2},dir=out]{fsud1}{S2}
+  \connect{fe1}{d1w}
+  \connect{d1e}{d2w}
+  \connect{d2e}{fs1}
+  \connect[ortho=v]{fn1}{d2n}
+  \connect[ortho=v]{d2s}{fsud1}
+\end{amIBD}
+
+\medskip\noindent\textbf{version relative (placement \texttt{right=of})}
+
+\begin{amIBD}[BlocSysRel][global relatif]
+  \bloc{r1}{: Interne}
+  \bloc[right=1.5cm of r1]{r2}{: Aux}
+  \port[sur=r1.west,dir=in,labelpos=below,labelopts={fill=white, fill opacity=0.75, text opacity=1}]{r1w}{entree}
+  \port[sur=r1.east,dir=out]{r1e}{}
+  \port[sur=r2.west,dir=in]{r2w}{}
+  \port[sur=r2.east,dir=out]{r2e}{}
+  \port[sur=r2.north,dir=in]{r2n}{}
+  \port[sur=r2.south,dir=out]{r2s}{}
+  \port[sur={frame.west |- r1w},dir=in]{rfe1}{E1}
+  \port[sur={frame.east |- r2e},dir=out]{rfs1}{S1}
+  \port[sur={frame.north -| r2},dir=in]{rfn1}{N1}
+  \port[sur={frame.south -| r2},dir=out]{rfsud1}{S2}
+  \connect{rfe1}{r1w}
+  \connect{r1e}{r2w}
+  \connect{r2e}{rfs1}
+  \connect[ortho=v]{rfn1}{r2n}
+  \connect[ortho=v]{r2s}{rfsud1}
+\end{amIBD}
+
+\section{Bloc conteneur}
+\begin{amIBD}[TapisCourse][ensemble mobile]
+  \ibdset{bloc/inner-sep=7mm}
+  % conteneur : bande-titre + parts imbriquees (fitlist)
+  \bloc{mo}{m : Moteur}
+  \bloc[right=1cm of mo]{po}{p : Poulies}
+  \bloc[below=1cm of mo]{ta}{t : Tapis}
+  \bloc[fitlist={(mo)(po)(ta)},titre]{em}{: ensemble mobile}
+  % ports sur le conteneur et sur les parts internes
+  \port[sur={em.west |- mo},dir=in,labelpos=below]{emw}{pwm}
+  \port[sur=mo.west,dir=in]{moi}{}
+  \port[sur={em.east |- ta},dir=out,labelpos=below]{eme}{pct}
+  \port[sur=ta.east,dir=out]{tao}{}
+  % ports du cadre relies a travers le conteneur
+  \port[sur={frame.west |- mo},dir=in,labelpos=above]{fvm}{vitesse}
+  \port[sur={frame.east |- ta},dir=out,labelpos=above]{fpc}{pc}
+  \connect{fvm}{emw}
+  \connect{emw}{moi}
+  \connect{tao}{eme}
+  \connect{eme}{fpc}
+\end{amIBD}
+
+\section{Notes et multiplicit\'es}
+\begin{amIBD}[BlocNote][divers]
+  \bloc[at={(0,0)}]{n1}{: A}
+  \bloc[at={(8.5,0)}]{n2}{: B}
+  \port[sur=n1.east,dir=out]{n1o}{}
+  \port[sur=n2.west,dir=in]{n2i}{}
+  \connect[multa=1,multb=2,flow=Eau : Fluide,flowdir=backward,mirror=true]{n1o}{n2i}
+  \ibdnote[at={(2.75,-2.4)},width=5.5cm,link=n1o]{nt1}%
+    {** : Mati\`ere (Flacons conformes)}
+\end{amIBD}
+\end{document}

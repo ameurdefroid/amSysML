@@ -1,0 +1,29 @@
+% Test : \ibdnote + \ibdset
+%  - note a coin replie, width= (convention \postit de stm)
+%  - link=<noeud> : trait pointille vers l'element commente
+%  - \ibdset : reglages globaux (bloc/font, port/size, diagram/margin)
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\begin{amIBD}[BlocNote][divers]
+  \bloc[at={(0,0)}]{n1}{: A}
+  \bloc[at={(8.5,0)}]{n2}{: B}
+  \port[sur=n1.east,dir=out]{n1o}{}
+  \port[sur=n2.west,dir=in]{n2i}{}
+  \connect[multa=1,multb=2,flow=Eau : Fluide,flowdir=backward,
+           mirror=true]{n1o}{n2i}
+  \ibdnote[at={(4.25,-2.4)},width=5.5cm,link=n1o]{nt1}%
+    {** : Mati\`ere (Flacons conformes)}
+\end{amIBD}
+
+\bigskip
+
+\begin{amIBD}[BlocSet][ibdset]
+  \ibdset{bloc/font=\itshape, port/size=0.6cm, diagram/margin=8mm}
+  \bloc[at={(0,0)}]{s1}{: italique}
+  \port[sur=s1.east,dir=out]{s1o}{}
+\end{amIBD}
+
+\end{document}

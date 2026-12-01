@@ -1,0 +1,53 @@
+% Test : ports du cadre (sur={frame.<bord> ...})
+%  - ports deferres en fin de diagramme (le cadre n'existe qu'a la fin)
+%  - labels en diagonale a l'interieur par defaut
+%  - version absolue (at=) et version relative (right=of)
+\documentclass{article}
+\usepackage{amSysML}
+\usepackage[margin=1cm]{geometry}
+\begin{document}
+
+\begin{amIBD}[BlocSys][global]
+  \bloc[at={(0,0)}]{d1}{: Interne}
+  \bloc[at={(4.5,0)}]{d2}{: Aux}
+  \port[sur=d1.west,dir=in,labelpos=below right,labelopts={text=red}]{d1w}{entree}
+  \port[sur=d1.east,dir=out]{d1e}{}
+  \port[sur=d2.west,dir=in]{d2w}{}
+  \port[sur=d2.east,dir=out]{d2e}{}
+  \port[sur=d2.north,dir=in]{d2n}{}
+  \port[sur=d2.south,dir=out]{d2s}{}
+  \port[sur={frame.west |- d1w},dir=in]{fe1}{E1}
+  \port[sur={frame.east |- d2e},dir=out]{fs1}{S1}
+  \port[sur={frame.north -| d2},dir=in]{fn1}{N1}
+  \port[sur={frame.south -| d2},dir=out]{fsud1}{S2}
+  \connect{fe1}{d1w}
+  \connect{d1e}{d2w}
+  \connect{d2e}{fs1}
+  \connect[ortho=v]{fn1}{d2n}
+  \connect[ortho=v]{d2s}{fsud1}
+\end{amIBD}
+
+\bigskip
+
+\begin{amIBD}[BlocSysRel][global relatif]
+  \bloc{r1}{: Interne}
+  \bloc[right=1.5cm of r1]{r2}{: Aux}
+  \port[sur=r1.west,dir=in,labelpos=below,
+        labelopts={fill=white,fill opacity=0.75,text opacity=1}]{r1w}{entree}
+  \port[sur=r1.east,dir=out]{r1e}{}
+  \port[sur=r2.west,dir=in]{r2w}{}
+  \port[sur=r2.east,dir=out]{r2e}{}
+  \port[sur=r2.north,dir=in]{r2n}{}
+  \port[sur=r2.south,dir=out]{r2s}{}
+  \port[sur={frame.west |- r1w},dir=in]{rfe1}{E1}
+  \port[sur={frame.east |- r2e},dir=out]{rfs1}{S1}
+  \port[sur={frame.north -| r2},dir=in]{rfn1}{N1}
+  \port[sur={frame.south -| r2},dir=out]{rfsud1}{S2}
+  \connect{rfe1}{r1w}
+  \connect{r1e}{r2w}
+  \connect{r2e}{rfs1}
+  \connect[ortho=v]{rfn1}{r2n}
+  \connect[ortho=v]{r2s}{rfsud1}
+\end{amIBD}
+
+\end{document}

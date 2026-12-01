@@ -1,0 +1,48 @@
+% Exemple : portail automatique (multiplicites [2], effort par le nord) | Mots-cles : ports du cadre ouest+nord, \joint, ortho
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amIBD}[Portail automatique][Portail automatique][System]
+  % ---- parts ----
+  \bloc[at={(1.6,-1.6)},ibdwidth=3.4cm]{tel}{: Télécommande}
+  \bloc[at={(6.4,-2.4)},ibdwidth=4.2cm,ibdheight=3cm]{arm}{: Armoire électrique}
+  \bloc[at={(11,-2.4)},ibdwidth=4cm]{mot}{: Motorisation [2]}
+  \bloc[at={(15.4,-2.4)},ibdwidth=3.6cm]{van}{: Vantail [2]}
+
+  % ---- ports ----
+  \port[sur=tel.west,dir=in]{telW}{}
+  \port[sur=tel.east,dir=out]{telE}{}
+  \port[sur={arm.west |- 0,-1.2},dir=in]{armW0}{}
+  \port[sur={arm.west |- 0,-1.6},dir=in]{armW1}{}
+  \port[sur={arm.west |- 0,-2.6},dir=in]{armW2}{}
+  \port[sur={arm.west |- 0,-3.4},dir=in]{armW3}{}
+  \port[sur=arm.east,dir=out]{armE}{}
+  \port[sur=mot.west,dir=in]{motW}{}
+  \port[sur=mot.east,dir=out]{motE}{}
+  \port[sur=mot.south,dir=out]{motS}{}
+  \port[sur=van.west,dir=in]{vanW}{}
+  \port[sur=van.north,dir=in]{vanN}{}
+  \port[sur=van.south,dir=in]{vanS}{}
+
+  % ---- ports du cadre ----
+  \port[sur={frame.west |- 0,-2.6},dir=in,labelpos=below]{fDoigt}{doigt}
+  \port[sur={frame.west |- armW3},dir=in]{fNRJ}{}
+  \port[sur={frame.north -| 5.2,0},dir=in]{fObs}{}
+  \port[sur={frame.north -| 15.4,0},dir=in]{fEff}{}
+
+  % ---- embranchement doigt ----
+  % (coordonnee explicite : le port cadre fDoigt est reporte, inutilisable ici)
+  \joint[at={(0.6,-2.6)}]{jD}
+
+  % ---- connecteurs ----
+  \connect{fDoigt}{armW2}
+  \connect[ortho=v]{jD}{telW}
+  \connect[flow=NRJ réseau,labelpos=above]{fNRJ}{armW3}
+  \connect[ortho=h,flow=Signal HF,labelpos=above,flowpos=0.7]{telE}{armW1}
+  \connect[ortho=v,flow=Obstacle,labelpos=right,flowpos=0.7]{fObs}{armW0}
+  \connect[flow=NRJ élec.,labelpos=above]{armE}{motW}
+  \connect{motE}{vanW}
+  \connect[ortho=h,flow=effort,labelpos=above,flowpos=0.35]{motS}{vanS}
+  \connect[flow=effort,labelpos=right]{fEff}{vanN}
+\end{amIBD}
+\end{document}

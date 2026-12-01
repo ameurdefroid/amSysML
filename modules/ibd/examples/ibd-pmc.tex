@@ -1,0 +1,77 @@
+% Exemple : poste de mise en carton (PMC) | Mots-cles : ports inout (double fleche), embranchement \joint + note «**», | multiplicite [2], item flows nommes, ombre
+\documentclass[margin=3mm]{standalone}
+\usepackage{amSysML}
+\begin{document}
+\begin{amIBD}[Poste de mise en carton][Diagramme IBD]
+  \ibdset{bloc/ombre=true}
+  % ---- parts ----
+  \bloc[at={(4,0)},ibdwidth=8cm,ibdheight=1.3cm]{ges}{Gestion des cartons}
+  \bloc[at={(0,-2.6)},ibdwidth=6.5cm,ibdheight=1.6cm]{tap}{Tapis roulant}
+  \bloc[at={(8.8,-2.6)},ibdwidth=6cm,ibdheight=1.6cm]{rob}{Robots delta [2]}
+  \bloc[at={(-0.3,-5)}]{cam}{Caméra}
+  \bloc[at={(8,-5)},ibdwidth=6cm,ibdheight=1.4cm]{uni}{Unité de commande}
+  \bloc[at={(-1,-7.8)},ibdwidth=4.5cm]{alim}{Alimentations}
+  \ibdnote[at={(10.8,-8.2)},width=4.5cm]{note}{** : Matière (Flacons conformes)}
+
+  % ---- ports ----
+  % gestion
+  \port[sur=ges.west,dir=in]{gesW}{}
+  \port[sur=ges.east,dir=out]{gesE}{}
+  \port[sur={ges.south -| 3.4,0},dir=inout]{gesS1}{}
+  \port[sur={ges.south -| 5.4,0},dir=inout]{gesS2}{}
+  % tapis roulant
+  \port[sur={tap.west |- 0,-2.3},dir=in]{tapW1}{}
+  \port[sur={tap.west |- 0,-2.9},dir=in]{tapW2}{}
+  \port[sur={tap.east |- 0,-2.3},dir=inout]{tapE1}{}
+  \port[sur={tap.east |- 0,-2.9},dir=inout]{tapE2}{}
+  \port[sur={tap.south -| 0.3,0},dir=inout]{tapS}{}
+  % robots delta
+  \port[sur=rob.west,dir=in]{robW}{}
+  \port[sur=rob.east,dir=out]{robE}{}
+  \port[sur={rob.south -| 8.2,0},dir=inout]{robS1}{}
+  % camera
+  \port[sur=cam.north,dir=inout]{camN}{}
+  \port[sur=cam.east,dir=out]{camE}{}
+  % unite de commande
+  \port[sur={uni.north -| 7,0},dir=inout]{uniN1}{}
+  \port[sur={uni.north -| 8.2,0},dir=inout]{uniN2}{}
+  \port[sur={uni.north -| 9.4,0},dir=inout]{uniN3}{}
+  \port[sur=uni.west,dir=in]{uniW}{}
+  \port[sur={uni.south -| 8,0},dir=inout]{uniS}{}
+  % alimentations
+  \port[sur=alim.north,dir=out]{alimN}{}
+  \port[sur=alim.east,dir=out]{alimE}{}
+  \port[sur=alim.west,dir=in]{alimW}{}
+
+  % ---- ports du cadre ----
+  \port[sur={frame.west |- gesW},dir=in]{fCart}{}
+  \port[sur={frame.west |- tapW1},dir=in]{fFlac}{}
+  \port[sur={frame.west |- alimW},dir=in]{fNRJ}{}
+  \port[sur={frame.east |- gesE},dir=out]{fCartP}{}
+  \port[sur={frame.east |- robE},dir=out]{fFlacD}{}
+
+  % ---- embranchement ** entre tapis et robots ----
+  \joint[at={($(tapE1)!0.55!(robW)$)}]{jb}
+
+  % ---- connecteurs ----
+  % matiere
+  \connect[flow=Matière (Cartons),labelpos=above]{fCart}{gesW}
+  \connect[flow=Matière (Cartons pleins),labelpos=above]{gesE}{fCartP}
+  \connect[flow=Matière (Flacons),labelpos=above]{fFlac}{tapW1}
+  \connect{tapE2}{jb}
+  \connect[flow=**,labelpos=above]{jb}{robW}
+  \connect[flow=Matière (Flacons défectueux),labelpos=above]{robE}{fFlacD}
+  % informations (ports bidirectionnels)
+  \connect[ortho=v]{tapS}{camN}
+  \connect[flow=Informations,labelpos=above]{camE}{uniW}
+  \connect[ortho=v,flow=Informations,labelpos=left]{uniN1}{gesS1}
+  \connect[ortho=v]{gesS2}{uniN2}
+  \connect[ortho=v]{uniN3}{robS1}
+  % energie
+  \connect[flow=Énergie,labelpos=above]{fNRJ}{alimW}
+  \connect[ortho=v,flow=Énergie,labelpos=above]{alimN}{tapW2}
+  \connect[ortho=h,flow=Énergie,labelpos=above,flowpos=0.6]{alimE}{uniS}
+  % lien note -> jonction **
+  \draw[dashed] (note.west) -- (jb);
+\end{amIBD}
+\end{document}
